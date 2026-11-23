@@ -38,9 +38,10 @@ export function InstallationsPage() {
   return (
     <>
       <PageHeader
-        kicker="Базы"
-        title={isClient ? "Мои базы" : "Установки"}
-        lede="Установленная версия рядом с текущим релизом. Отсюда же можно проверить базу и написать клиенту."
+        title={isClient ? "Мои базы" : "Базы 1С"}
+        lede={isClient
+          ? "Сравните версии и выберите базу для записи на обновление."
+          : "Сравните установленные версии с текущими релизами."}
       />
       <div className="toolbar">
         <Field label="Поиск">
@@ -77,7 +78,7 @@ export function InstallationsPage() {
         >
           <ul className="entries">
             {list.data?.items.map((item) => (
-              <InstallationCard key={item.id} item={item} onChanged={list.reload} />
+              <InstallationCard key={item.id} item={item} onChanged={list.reload} showClient={!isClient} />
             ))}
           </ul>
           <Pager total={list.data?.total ?? 0} limit={LIMIT} offset={offset} onOffset={setOffset} />

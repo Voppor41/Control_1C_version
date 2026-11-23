@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1050" viewBox="0 0 1800 1050">
+  <style>
+    .bg { fill:#292929 }
+    .table { fill:#303030; stroke:#1689d8; stroke-width:2 }
+    .head { fill:#146da3 }
+    .title { fill:#fff; font:600 16px 'Segoe UI',Arial,sans-serif }
+    .field { fill:#e5e5e5; font:14px 'Segoe UI',Arial,sans-serif }
+    .type { fill:#aeb7bd; font:13px Consolas,monospace; text-anchor:end }
+    .key { fill:#e9bb45; font:12px 'Segoe UI Symbol',sans-serif }
+    .fk { fill:#55a9df; font:12px 'Segoe UI Symbol',sans-serif }
+    .line { fill:none; stroke:#1689d8; stroke-width:1.6; opacity:.95 }
+    .endpoint { fill:#1689d8; stroke:#292929; stroke-width:1 }
+    .divider { stroke:#414141; stroke-width:1 }
+    .caption { fill:#9aa5ab; font:13px 'Segoe UI',Arial,sans-serif }
+  </style>
+
+  <rect class="bg" width="1800" height="1050"/>
+  <text class="caption" x="30" y="1025">Physical data model — PostgreSQL</text>
+
+  <!-- Relationships are routed behind the tables. -->
+  <path class="line" d="M270 92 H318 V112 H350"/>
+  <path class="line" d="M270 332 H318 V352 H350"/>
+  <path class="line" d="M270 612 H318 V632 H350"/>
+  <path class="line" d="M270 332 H610 V412 H750"/>
+  <path class="line" d="M590 612 H665 V432 H750"/>
+  <path class="line" d="M590 92 H1040 V172 H1200"/>
+  <path class="line" d="M1010 392 H1100 V152 H1200"/>
+  <path class="line" d="M590 332 H1090 V672 H1200"/>
+  <path class="line" d="M1010 392 H1120 V692 H1200"/>
+
+  <!-- roles -->
+  <g transform="translate(30 50)">
+    <rect class="table" width="240" height="126" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ roles</text>
+    <line class="divider" x1="0" y1="30" x2="240" y2="30"/>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="field" x="10" y="78">code</text><text class="type" x="228" y="78">varchar(32)</text>
+    <text class="field" x="10" y="105">name</text><text class="type" x="228" y="105">varchar(128)</text>
+  </g>
+
+  <!-- employees -->
+  <g transform="translate(350 50)">
+    <rect class="table" width="240" height="180" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ employees</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">role_id</text><text class="type" x="228" y="78">uuid NN</text>
+    <text class="field" x="10" y="105">full_name</text><text class="type" x="228" y="105">varchar(255)</text>
+    <text class="field" x="10" y="132">email</text><text class="type" x="228" y="132">varchar(255)</text>
+    <text class="field" x="10" y="159">is_active</text><text class="type" x="228" y="159">boolean NN</text>
+  </g>
+
+  <!-- clients -->
+  <g transform="translate(30 290)">
+    <rect class="table" width="240" height="153" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ clients</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="field" x="10" y="78">company_name</text><text class="type" x="228" y="78">varchar(255)</text>
+    <text class="field" x="10" y="105">phone</text><text class="type" x="228" y="105">varchar(32)</text>
+    <text class="field" x="10" y="132">email</text><text class="type" x="228" y="132">varchar(255)</text>
+  </g>
+
+  <!-- client_users -->
+  <g transform="translate(350 290)">
+    <rect class="table" width="240" height="180" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ client_users</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">client_id</text><text class="type" x="228" y="78">uuid NN</text>
+    <text class="field" x="10" y="105">full_name</text><text class="type" x="228" y="105">varchar(255)</text>
+    <text class="field" x="10" y="132">email</text><text class="type" x="228" y="132">varchar(255)</text>
+    <text class="field" x="10" y="159">is_active</text><text class="type" x="228" y="159">boolean NN</text>
+  </g>
+
+  <!-- configurations -->
+  <g transform="translate(30 570)">
+    <rect class="table" width="240" height="126" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ configurations</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="field" x="10" y="78">name</text><text class="type" x="228" y="78">varchar(255)</text>
+    <text class="field" x="10" y="105">description</text><text class="type" x="228" y="105">text</text>
+  </g>
+
+  <!-- configuration_versions -->
+  <g transform="translate(350 570)">
+    <rect class="table" width="240" height="180" rx="2"/>
+    <rect class="head" width="240" height="30"/>
+    <text class="title" x="10" y="21">▦ configuration_versions</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="228" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">configuration_id</text><text class="type" x="228" y="78">uuid NN</text>
+    <text class="field" x="10" y="105">version</text><text class="type" x="228" y="105">varchar(64)</text>
+    <text class="field" x="10" y="132">released_at</text><text class="type" x="228" y="132">date</text>
+    <text class="field" x="10" y="159">is_current</text><text class="type" x="228" y="159">boolean NN</text>
+  </g>
+
+  <!-- client_configurations -->
+  <g transform="translate(750 350)">
+    <rect class="table" width="260" height="153" rx="2"/>
+    <rect class="head" width="260" height="30"/>
+    <text class="title" x="10" y="21">▦ client_configurations</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="248" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">client_id</text><text class="type" x="248" y="78">uuid NN</text>
+    <text class="fk" x="10" y="105">●</text><text class="field" x="28" y="105">installed_version_id</text><text class="type" x="248" y="105">uuid NN</text>
+    <text class="field" x="10" y="132">infobase_name</text><text class="type" x="248" y="132">varchar(255)</text>
+  </g>
+
+  <!-- scheduled_updates -->
+  <g transform="translate(1200 110)">
+    <rect class="table" width="300" height="207" rx="2"/>
+    <rect class="head" width="300" height="30"/>
+    <text class="title" x="10" y="21">▦ scheduled_updates</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="288" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">client_configuration_id</text><text class="type" x="288" y="78">uuid NN</text>
+    <text class="fk" x="10" y="105">●</text><text class="field" x="28" y="105">assigned_specialist_id</text><text class="type" x="288" y="105">uuid</text>
+    <text class="field" x="10" y="132">status</text><text class="type" x="288" y="132">varchar(32) NN</text>
+    <text class="field" x="10" y="159">comment</text><text class="type" x="288" y="159">text</text>
+    <text class="field" x="10" y="186">completed_at</text><text class="type" x="288" y="186">timestamptz</text>
+  </g>
+
+  <!-- notifications -->
+  <g transform="translate(1200 610)">
+    <rect class="table" width="300" height="261" rx="2"/>
+    <rect class="head" width="300" height="30"/>
+    <text class="title" x="10" y="21">▦ notifications</text>
+    <text class="key" x="10" y="51">◆</text><text class="field" x="28" y="51">id</text><text class="type" x="288" y="51">uuid</text>
+    <text class="fk" x="10" y="78">●</text><text class="field" x="28" y="78">recipient_id</text><text class="type" x="288" y="78">uuid NN</text>
+    <text class="fk" x="10" y="105">●</text><text class="field" x="28" y="105">client_configuration_id</text><text class="type" x="288" y="105">uuid NN</text>
+    <text class="field" x="10" y="132">type</text><text class="type" x="288" y="132">varchar(32) NN</text>
+    <text class="field" x="10" y="159">title</text><text class="type" x="288" y="159">varchar(255) NN</text>
+    <text class="field" x="10" y="186">message</text><text class="type" x="288" y="186">text NN</text>
+    <text class="field" x="10" y="213">is_read</text><text class="type" x="288" y="213">boolean NN</text>
+    <text class="field" x="10" y="240">created_at</text><text class="type" x="288" y="240">timestamptz NN</text>
+  </g>
+
+  <!-- Field endpoints -->
+  <g>
+    <circle class="endpoint" cx="270" cy="92" r="4"/><circle class="endpoint" cx="350" cy="112" r="4"/>
+    <circle class="endpoint" cx="270" cy="332" r="4"/><circle class="endpoint" cx="350" cy="352" r="4"/>
+    <circle class="endpoint" cx="270" cy="612" r="4"/><circle class="endpoint" cx="350" cy="632" r="4"/>
+    <circle class="endpoint" cx="270" cy="332" r="4"/><circle class="endpoint" cx="750" cy="412" r="4"/>
+    <circle class="endpoint" cx="590" cy="612" r="4"/><circle class="endpoint" cx="750" cy="432" r="4"/>
+    <circle class="endpoint" cx="590" cy="92" r="4"/><circle class="endpoint" cx="1200" cy="172" r="4"/>
+    <circle class="endpoint" cx="1010" cy="392" r="4"/><circle class="endpoint" cx="1200" cy="152" r="4"/>
+    <circle class="endpoint" cx="590" cy="332" r="4"/><circle class="endpoint" cx="1200" cy="672" r="4"/>
+    <circle class="endpoint" cx="1010" cy="392" r="4"/><circle class="endpoint" cx="1200" cy="692" r="4"/>
+  </g>
+</svg>

@@ -67,8 +67,7 @@ export function ChecksPage() {
   return (
     <>
       <PageHeader
-        kicker="Актуальность"
-        title="Проверки"
+        title="Проверки версий"
         lede="Сравнение установленной версии с текущим релизом. История сохраняется."
       />
       {canWrite ? (

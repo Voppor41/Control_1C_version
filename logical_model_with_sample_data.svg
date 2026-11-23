@@ -1,0 +1,349 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1780" height="1220" viewBox="0 0 1780 1220">
+<style>.bg{fill:#f6f7f8}.tbl{fill:#fff;stroke:#9eabb5;stroke-width:1.3}.head{fill:#2d709d}.title{fill:#fff;font:600 16px Segoe UI,Arial}.ch{fill:#e8edf1}.cht{fill:#33444f;font:600 12px Segoe UI,Arial}.cell{fill:#263640;font:12px Segoe UI,Arial}.grid{stroke:#d5dce1;stroke-width:1}.rel{fill:none;stroke:#4d85aa;stroke-width:2}.dot{fill:#2d709d;stroke:#fff;stroke-width:1}.rlabel{fill:#315b76;font:700 13px Segoe UI,Arial;text-anchor:middle}.main{fill:#213746;font:700 24px Segoe UI,Arial}.sub{fill:#667985;font:14px Segoe UI,Arial}</style>
+<rect class="bg" width="1780" height="1220"/><text class="main" x="40" y="38">Логическая модель с примерами данных</text><text class="sub" x="40" y="59">По пять согласованных записей в каждой сущности; связи показаны по ID и внешним ключам</text>
+<!-- configurations.id -> configuration_versions.configuration_id -->
+<path class="rel" d="M67 287 V315 H665 V287"/><circle class="dot" cx="67" cy="287" r="5"/><circle class="dot" cx="665" cy="287" r="5"/><text class="rlabel" x="366" y="310">1 : N</text>
+<!-- configuration_versions.id -> client_configurations.version_id -->
+<path class="rel" d="M577 287 V335 H1360 V287"/><circle class="dot" cx="577" cy="287" r="5"/><circle class="dot" cx="1360" cy="287" r="5"/><text class="rlabel" x="969" y="330">1 : N</text>
+<!-- clients.id -> client_users.client_id -->
+<path class="rel" d="M67 667 V695 H645 V667"/><circle class="dot" cx="67" cy="667" r="5"/><circle class="dot" cx="645" cy="667" r="5"/><text class="rlabel" x="356" y="690">1 : N</text>
+<!-- clients.id -> client_configurations.client_id -->
+<path class="rel" d="M67 450 V370 H1265 V287"/><circle class="dot" cx="67" cy="450" r="5"/><circle class="dot" cx="1265" cy="287" r="5"/><text class="rlabel" x="660" y="365">1 : N</text>
+<!-- client_users.id -> notifications.recipient_id -->
+<path class="rel" d="M577 450 V410 H1270 V450"/><circle class="dot" cx="577" cy="450" r="5"/><circle class="dot" cx="1270" cy="450" r="5"/><text class="rlabel" x="924" y="405">1 : N</text>
+<!-- client_configurations.id -> notifications.installation_id -->
+<path class="rel" d="M1185 287 V390 H1387 V450"/><circle class="dot" cx="1185" cy="287" r="5"/><circle class="dot" cx="1387" cy="450" r="5"/><text class="rlabel" x="1286" y="385">1 : N</text>
+<!-- roles.id -> employees.role_id -->
+<path class="rel" d="M67 1047 V1075 H642 V1047"/><circle class="dot" cx="67" cy="1047" r="5"/><circle class="dot" cx="642" cy="1047" r="5"/><text class="rlabel" x="355" y="1070">1 : N</text>
+<!-- employees.id -> scheduled_updates.specialist_id -->
+<path class="rel" d="M577 830 V790 H1400 V830"/><circle class="dot" cx="577" cy="830" r="5"/><circle class="dot" cx="1400" cy="830" r="5"/><text class="rlabel" x="989" y="785">1 : N</text>
+<!-- client_configurations.id -> scheduled_updates.installation_id -->
+<path class="rel" d="M1185 287 V745 H1277 V830"/><circle class="dot" cx="1185" cy="287" r="5"/><circle class="dot" cx="1277" cy="830" r="5"/><text class="rlabel" x="1231" y="740">1 : N</text>
+<g transform="translate(40 70)"><rect class="tbl" width="440" height="217" rx="3"/><rect class="head" width="440" height="34"/><text class="title" x="10" y="23">▦ configurations</text><rect class="ch" y="34" width="440" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">name</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="232" y="54">description</text>
+<line class="grid" x1="225" y1="34" x2="225" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="440" y2="64"/>
+<text class="cell" x="7" y="84">CFG1</text>
+<text class="cell" x="62" y="84">Бухгалтерия</text>
+<text class="cell" x="232" y="84">Учёт и отчётность</text>
+<line class="grid" x1="0" y1="93" x2="440" y2="93"/>
+<text class="cell" x="7" y="113">CFG2</text>
+<text class="cell" x="62" y="113">ЗУП</text>
+<text class="cell" x="232" y="113">Расчёт зарплаты</text>
+<line class="grid" x1="0" y1="122" x2="440" y2="122"/>
+<text class="cell" x="7" y="142">CFG3</text>
+<text class="cell" x="62" y="142">УТ</text>
+<text class="cell" x="232" y="142">Управление торговлей</text>
+<line class="grid" x1="0" y1="151" x2="440" y2="151"/>
+<text class="cell" x="7" y="171">CFG4</text>
+<text class="cell" x="62" y="171">ERP</text>
+<text class="cell" x="232" y="171">Управление предприятием</text>
+<line class="grid" x1="0" y1="180" x2="440" y2="180"/>
+<text class="cell" x="7" y="200">CFG5</text>
+<text class="cell" x="62" y="200">Документооборот</text>
+<text class="cell" x="232" y="200">Работа с документами</text>
+</g>
+<g transform="translate(550 70)"><rect class="tbl" width="520" height="217" rx="3"/><rect class="head" width="520" height="34"/><text class="title" x="10" y="23">▦ configuration_versions</text><rect class="ch" y="34" width="520" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">configuration_id</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="182" y="54">version</text>
+<line class="grid" x1="175" y1="34" x2="175" y2="217"/>
+<text class="cht" x="282" y="54">released_at</text>
+<line class="grid" x1="275" y1="34" x2="275" y2="217"/>
+<text class="cht" x="402" y="54">current</text>
+<line class="grid" x1="395" y1="34" x2="395" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="520" y2="64"/>
+<text class="cell" x="7" y="84">VER1</text>
+<text class="cell" x="62" y="84">CFG1</text>
+<text class="cell" x="182" y="84">3.0.175</text>
+<text class="cell" x="282" y="84">01.10.2026</text>
+<text class="cell" x="402" y="84">да</text>
+<line class="grid" x1="0" y1="93" x2="520" y2="93"/>
+<text class="cell" x="7" y="113">VER2</text>
+<text class="cell" x="62" y="113">CFG2</text>
+<text class="cell" x="182" y="113">3.1.32</text>
+<text class="cell" x="282" y="113">05.10.2026</text>
+<text class="cell" x="402" y="113">да</text>
+<line class="grid" x1="0" y1="122" x2="520" y2="122"/>
+<text class="cell" x="7" y="142">VER3</text>
+<text class="cell" x="62" y="142">CFG3</text>
+<text class="cell" x="182" y="142">11.5.20</text>
+<text class="cell" x="282" y="142">10.10.2026</text>
+<text class="cell" x="402" y="142">да</text>
+<line class="grid" x1="0" y1="151" x2="520" y2="151"/>
+<text class="cell" x="7" y="171">VER4</text>
+<text class="cell" x="62" y="171">CFG4</text>
+<text class="cell" x="182" y="171">2.5.18</text>
+<text class="cell" x="282" y="171">15.10.2026</text>
+<text class="cell" x="402" y="171">да</text>
+<line class="grid" x1="0" y1="180" x2="520" y2="180"/>
+<text class="cell" x="7" y="200">VER5</text>
+<text class="cell" x="62" y="200">CFG5</text>
+<text class="cell" x="182" y="200">3.0.14</text>
+<text class="cell" x="282" y="200">20.10.2026</text>
+<text class="cell" x="402" y="200">да</text>
+</g>
+<g transform="translate(1150 70)"><rect class="tbl" width="570" height="217" rx="3"/><rect class="head" width="570" height="34"/><text class="title" x="10" y="23">▦ client_configurations</text><rect class="ch" y="34" width="570" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="77" y="54">client_id</text>
+<line class="grid" x1="70" y1="34" x2="70" y2="217"/>
+<text class="cht" x="167" y="54">version_id</text>
+<line class="grid" x1="160" y1="34" x2="160" y2="217"/>
+<text class="cht" x="267" y="54">infobase_name</text>
+<line class="grid" x1="260" y1="34" x2="260" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="570" y2="64"/>
+<text class="cell" x="7" y="84">INST1</text>
+<text class="cell" x="77" y="84">CL1</text>
+<text class="cell" x="167" y="84">VER1</text>
+<text class="cell" x="267" y="84">romashka_bp</text>
+<line class="grid" x1="0" y1="93" x2="570" y2="93"/>
+<text class="cell" x="7" y="113">INST2</text>
+<text class="cell" x="77" y="113">CL2</text>
+<text class="cell" x="167" y="113">VER2</text>
+<text class="cell" x="267" y="113">vasilek_zup</text>
+<line class="grid" x1="0" y1="122" x2="570" y2="122"/>
+<text class="cell" x="7" y="142">INST3</text>
+<text class="cell" x="77" y="142">CL3</text>
+<text class="cell" x="167" y="142">VER3</text>
+<text class="cell" x="267" y="142">vector_ut</text>
+<line class="grid" x1="0" y1="151" x2="570" y2="151"/>
+<text class="cell" x="7" y="171">INST4</text>
+<text class="cell" x="77" y="171">CL4</text>
+<text class="cell" x="167" y="171">VER4</text>
+<text class="cell" x="267" y="171">alpha_erp</text>
+<line class="grid" x1="0" y1="180" x2="570" y2="180"/>
+<text class="cell" x="7" y="200">INST5</text>
+<text class="cell" x="77" y="200">CL5</text>
+<text class="cell" x="167" y="200">VER5</text>
+<text class="cell" x="267" y="200">sever_do</text>
+</g>
+<g transform="translate(40 450)"><rect class="tbl" width="440" height="217" rx="3"/><rect class="head" width="440" height="34"/><text class="title" x="10" y="23">▦ clients</text><rect class="ch" y="34" width="440" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">company_name</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="212" y="54">phone</text>
+<line class="grid" x1="205" y1="34" x2="205" y2="217"/>
+<text class="cht" x="317" y="54">email</text>
+<line class="grid" x1="310" y1="34" x2="310" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="440" y2="64"/>
+<text class="cell" x="7" y="84">CL1</text>
+<text class="cell" x="62" y="84">ООО Ромашка</text>
+<text class="cell" x="212" y="84">+7 900 111-01</text>
+<text class="cell" x="317" y="84">info@rom.ru</text>
+<line class="grid" x1="0" y1="93" x2="440" y2="93"/>
+<text class="cell" x="7" y="113">CL2</text>
+<text class="cell" x="62" y="113">АО Василёк</text>
+<text class="cell" x="212" y="113">+7 900 111-02</text>
+<text class="cell" x="317" y="113">info@vas.ru</text>
+<line class="grid" x1="0" y1="122" x2="440" y2="122"/>
+<text class="cell" x="7" y="142">CL3</text>
+<text class="cell" x="62" y="142">ООО Вектор</text>
+<text class="cell" x="212" y="142">+7 900 111-03</text>
+<text class="cell" x="317" y="142">mail@vec.ru</text>
+<line class="grid" x1="0" y1="151" x2="440" y2="151"/>
+<text class="cell" x="7" y="171">CL4</text>
+<text class="cell" x="62" y="171">ООО Альфа</text>
+<text class="cell" x="212" y="171">+7 900 111-04</text>
+<text class="cell" x="317" y="171">mail@alf.ru</text>
+<line class="grid" x1="0" y1="180" x2="440" y2="180"/>
+<text class="cell" x="7" y="200">CL5</text>
+<text class="cell" x="62" y="200">АО Север</text>
+<text class="cell" x="212" y="200">+7 900 111-05</text>
+<text class="cell" x="317" y="200">info@sev.ru</text>
+</g>
+<g transform="translate(550 450)"><rect class="tbl" width="520" height="217" rx="3"/><rect class="head" width="520" height="34"/><text class="title" x="10" y="23">▦ client_users</text><rect class="ch" y="34" width="520" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">client_id</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="142" y="54">full_name</text>
+<line class="grid" x1="135" y1="34" x2="135" y2="217"/>
+<text class="cht" x="282" y="54">email</text>
+<line class="grid" x1="275" y1="34" x2="275" y2="217"/>
+<text class="cht" x="442" y="54">active</text>
+<line class="grid" x1="435" y1="34" x2="435" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="520" y2="64"/>
+<text class="cell" x="7" y="84">CU1</text>
+<text class="cell" x="62" y="84">CL1</text>
+<text class="cell" x="142" y="84">Анна Соколова</text>
+<text class="cell" x="282" y="84">anna@rom.ru</text>
+<text class="cell" x="442" y="84">да</text>
+<line class="grid" x1="0" y1="93" x2="520" y2="93"/>
+<text class="cell" x="7" y="113">CU2</text>
+<text class="cell" x="62" y="113">CL2</text>
+<text class="cell" x="142" y="113">Иван Орлов</text>
+<text class="cell" x="282" y="113">ivan@vas.ru</text>
+<text class="cell" x="442" y="113">да</text>
+<line class="grid" x1="0" y1="122" x2="520" y2="122"/>
+<text class="cell" x="7" y="142">CU3</text>
+<text class="cell" x="62" y="142">CL3</text>
+<text class="cell" x="142" y="142">Ольга Миронова</text>
+<text class="cell" x="282" y="142">olga@vec.ru</text>
+<text class="cell" x="442" y="142">да</text>
+<line class="grid" x1="0" y1="151" x2="520" y2="151"/>
+<text class="cell" x="7" y="171">CU4</text>
+<text class="cell" x="62" y="171">CL4</text>
+<text class="cell" x="142" y="171">Павел Волков</text>
+<text class="cell" x="282" y="171">pavel@alf.ru</text>
+<text class="cell" x="442" y="171">да</text>
+<line class="grid" x1="0" y1="180" x2="520" y2="180"/>
+<text class="cell" x="7" y="200">CU5</text>
+<text class="cell" x="62" y="200">CL5</text>
+<text class="cell" x="142" y="200">Елена Белова</text>
+<text class="cell" x="282" y="200">elena@sev.ru</text>
+<text class="cell" x="442" y="200">да</text>
+</g>
+<g transform="translate(1150 450)"><rect class="tbl" width="570" height="217" rx="3"/><rect class="head" width="570" height="34"/><text class="title" x="10" y="23">▦ notifications</text><rect class="ch" y="34" width="570" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="72" y="54">recipient_id</text>
+<line class="grid" x1="65" y1="34" x2="65" y2="217"/>
+<text class="cht" x="182" y="54">installation_id</text>
+<line class="grid" x1="175" y1="34" x2="175" y2="217"/>
+<text class="cht" x="307" y="54">type</text>
+<line class="grid" x1="300" y1="34" x2="300" y2="217"/>
+<text class="cht" x="467" y="54">is_read</text>
+<line class="grid" x1="460" y1="34" x2="460" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="570" y2="64"/>
+<text class="cell" x="7" y="84">N1</text>
+<text class="cell" x="72" y="84">CU1</text>
+<text class="cell" x="182" y="84">INST1</text>
+<text class="cell" x="307" y="84">Требуется обновление</text>
+<text class="cell" x="467" y="84">нет</text>
+<line class="grid" x1="0" y1="93" x2="570" y2="93"/>
+<text class="cell" x="7" y="113">N2</text>
+<text class="cell" x="72" y="113">CU2</text>
+<text class="cell" x="182" y="113">INST2</text>
+<text class="cell" x="307" y="113">Заявка принята</text>
+<text class="cell" x="467" y="113">да</text>
+<line class="grid" x1="0" y1="122" x2="570" y2="122"/>
+<text class="cell" x="7" y="142">N3</text>
+<text class="cell" x="72" y="142">CU3</text>
+<text class="cell" x="182" y="142">INST3</text>
+<text class="cell" x="307" y="142">Назначена дата</text>
+<text class="cell" x="467" y="142">да</text>
+<line class="grid" x1="0" y1="151" x2="570" y2="151"/>
+<text class="cell" x="7" y="171">N4</text>
+<text class="cell" x="72" y="171">CU4</text>
+<text class="cell" x="182" y="171">INST4</text>
+<text class="cell" x="307" y="171">Работы начаты</text>
+<text class="cell" x="467" y="171">нет</text>
+<line class="grid" x1="0" y1="180" x2="570" y2="180"/>
+<text class="cell" x="7" y="200">N5</text>
+<text class="cell" x="72" y="200">CU5</text>
+<text class="cell" x="182" y="200">INST5</text>
+<text class="cell" x="307" y="200">Обновление завершено</text>
+<text class="cell" x="467" y="200">да</text>
+</g>
+<g transform="translate(40 830)"><rect class="tbl" width="440" height="217" rx="3"/><rect class="head" width="440" height="34"/><text class="title" x="10" y="23">▦ roles</text><rect class="ch" y="34" width="440" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">code</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="212" y="54">name</text>
+<line class="grid" x1="205" y1="34" x2="205" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="440" y2="64"/>
+<text class="cell" x="7" y="84">R1</text>
+<text class="cell" x="62" y="84">admin</text>
+<text class="cell" x="212" y="84">Администратор</text>
+<line class="grid" x1="0" y1="93" x2="440" y2="93"/>
+<text class="cell" x="7" y="113">R2</text>
+<text class="cell" x="62" y="113">specialist</text>
+<text class="cell" x="212" y="113">Специалист</text>
+<line class="grid" x1="0" y1="122" x2="440" y2="122"/>
+<text class="cell" x="7" y="142">R3</text>
+<text class="cell" x="62" y="142">manager</text>
+<text class="cell" x="212" y="142">Руководитель</text>
+<line class="grid" x1="0" y1="151" x2="440" y2="151"/>
+<text class="cell" x="7" y="171">R4</text>
+<text class="cell" x="62" y="171">auditor</text>
+<text class="cell" x="212" y="171">Аудитор</text>
+<line class="grid" x1="0" y1="180" x2="440" y2="180"/>
+<text class="cell" x="7" y="200">R5</text>
+<text class="cell" x="62" y="200">dispatcher</text>
+<text class="cell" x="212" y="200">Диспетчер</text>
+</g>
+<g transform="translate(550 830)"><rect class="tbl" width="520" height="217" rx="3"/><rect class="head" width="520" height="34"/><text class="title" x="10" y="23">▦ employees</text><rect class="ch" y="34" width="520" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="62" y="54">role_id</text>
+<line class="grid" x1="55" y1="34" x2="55" y2="217"/>
+<text class="cht" x="137" y="54">full_name</text>
+<line class="grid" x1="130" y1="34" x2="130" y2="217"/>
+<text class="cht" x="282" y="54">email</text>
+<line class="grid" x1="275" y1="34" x2="275" y2="217"/>
+<text class="cht" x="442" y="54">active</text>
+<line class="grid" x1="435" y1="34" x2="435" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="520" y2="64"/>
+<text class="cell" x="7" y="84">EMP1</text>
+<text class="cell" x="62" y="84">R1</text>
+<text class="cell" x="137" y="84">Алексей Петров</text>
+<text class="cell" x="282" y="84">admin@ver.ru</text>
+<text class="cell" x="442" y="84">да</text>
+<line class="grid" x1="0" y1="93" x2="520" y2="93"/>
+<text class="cell" x="7" y="113">EMP2</text>
+<text class="cell" x="62" y="113">R2</text>
+<text class="cell" x="137" y="113">Мария Иванова</text>
+<text class="cell" x="282" y="113">maria@ver.ru</text>
+<text class="cell" x="442" y="113">да</text>
+<line class="grid" x1="0" y1="122" x2="520" y2="122"/>
+<text class="cell" x="7" y="142">EMP3</text>
+<text class="cell" x="62" y="142">R2</text>
+<text class="cell" x="137" y="142">Дмитрий Смирнов</text>
+<text class="cell" x="282" y="142">dmitry@ver.ru</text>
+<text class="cell" x="442" y="142">да</text>
+<line class="grid" x1="0" y1="151" x2="520" y2="151"/>
+<text class="cell" x="7" y="171">EMP4</text>
+<text class="cell" x="62" y="171">R3</text>
+<text class="cell" x="137" y="171">Сергей Кузнецов</text>
+<text class="cell" x="282" y="171">head@ver.ru</text>
+<text class="cell" x="442" y="171">да</text>
+<line class="grid" x1="0" y1="180" x2="520" y2="180"/>
+<text class="cell" x="7" y="200">EMP5</text>
+<text class="cell" x="62" y="200">R5</text>
+<text class="cell" x="137" y="200">Ирина Фёдорова</text>
+<text class="cell" x="282" y="200">irina@ver.ru</text>
+<text class="cell" x="442" y="200">да</text>
+</g>
+<g transform="translate(1150 830)"><rect class="tbl" width="570" height="217" rx="3"/><rect class="head" width="570" height="34"/><text class="title" x="10" y="23">▦ scheduled_updates</text><rect class="ch" y="34" width="570" height="30"/>
+<text class="cht" x="7" y="54">id</text>
+<text class="cht" x="72" y="54">installation_id</text>
+<line class="grid" x1="65" y1="34" x2="65" y2="217"/>
+<text class="cht" x="197" y="54">specialist_id</text>
+<line class="grid" x1="190" y1="34" x2="190" y2="217"/>
+<text class="cht" x="317" y="54">status</text>
+<line class="grid" x1="310" y1="34" x2="310" y2="217"/>
+<text class="cht" x="442" y="54">completed_at</text>
+<line class="grid" x1="435" y1="34" x2="435" y2="217"/>
+<line class="grid" x1="0" y1="64" x2="570" y2="64"/>
+<text class="cell" x="7" y="84">UPD1</text>
+<text class="cell" x="72" y="84">INST1</text>
+<text class="cell" x="197" y="84">EMP2</text>
+<text class="cell" x="317" y="84">requested</text>
+<text class="cell" x="442" y="84">—</text>
+<line class="grid" x1="0" y1="93" x2="570" y2="93"/>
+<text class="cell" x="7" y="113">UPD2</text>
+<text class="cell" x="72" y="113">INST2</text>
+<text class="cell" x="197" y="113">EMP2</text>
+<text class="cell" x="317" y="113">scheduled</text>
+<text class="cell" x="442" y="113">—</text>
+<line class="grid" x1="0" y1="122" x2="570" y2="122"/>
+<text class="cell" x="7" y="142">UPD3</text>
+<text class="cell" x="72" y="142">INST3</text>
+<text class="cell" x="197" y="142">EMP3</text>
+<text class="cell" x="317" y="142">in_progress</text>
+<text class="cell" x="442" y="142">—</text>
+<line class="grid" x1="0" y1="151" x2="570" y2="151"/>
+<text class="cell" x="7" y="171">UPD4</text>
+<text class="cell" x="72" y="171">INST4</text>
+<text class="cell" x="197" y="171">EMP3</text>
+<text class="cell" x="317" y="171">completed</text>
+<text class="cell" x="442" y="171">05.11.2026</text>
+<line class="grid" x1="0" y1="180" x2="570" y2="180"/>
+<text class="cell" x="7" y="200">UPD5</text>
+<text class="cell" x="72" y="200">INST5</text>
+<text class="cell" x="197" y="200">EMP2</text>
+<text class="cell" x="317" y="200">cancelled</text>
+<text class="cell" x="442" y="200">—</text>
+</g>
+<text class="sub" x="40" y="1190">1 — одна родительская запись; N — несколько связанных записей. Сокращённые ID используются только для наглядности.</text></svg>

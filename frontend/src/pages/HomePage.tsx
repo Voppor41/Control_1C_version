@@ -10,8 +10,9 @@ import type {
   UpdatedClientsReport,
 } from "../api/types";
 import { useAuth } from "../auth/session";
-import { firstName, formatSlot, formatToday, greeting, plural } from "../lib/format";
+import { formatSlot, formatToday, plural } from "../lib/format";
 import { useAsync } from "../lib/hooks";
+import { Icon, type IconName } from "../ui/icons";
 import { EmptyState, ErrorState, PageHeader, SkeletonList, StatusPill, VersionPair } from "../ui/ui";
 
 type HomeData =
@@ -32,6 +33,7 @@ type HomeData =
   | {
       kind: "client";
       installations: Page<ClientConfigurationRead>;
+      outdatedTotal: number;
       notes: NotificationList;
       updates: Page<ScheduledUpdateRead>;
     };
@@ -49,12 +51,13 @@ export function HomePage() {
       return { kind: "manager", summary, outdated, updated };
     }
     if (role === "client") {
-      const [installations, notes, updates] = await Promise.all([
+      const [installations, outdated, notes, updates] = await Promise.all([
         api.listInstallations({ limit: 12 }),
+        api.listInstallations({ outdated: true, limit: 1 }),
         api.listNotifications({ limit: 4 }),
         api.listUpdates({ limit: 4 }),
       ]);
-      return { kind: "client", installations, notes, updates };
+      return { kind: "client", installations, outdatedTotal: outdated.total, notes, updates };
     }
     const [clients, configurations, outdated, notes, updates] = await Promise.all([
       api.listClients({ limit: 1 }),
@@ -73,60 +76,61 @@ export function HomePage() {
     };
   }, [role]);
 
-  const name = user ? firstName(user.full_name) : "";
-  const lede =
-    role === "client"
-      ? "Ваши базы, уведомления и запись на обновление."
-      : role === "manager"
-        ? "Сводка: кого уже обновили, что в плане и кто отстал от релиза."
-        : role === "admin"
-          ? "Реестр клиентов, релизы и очередь работ."
-          : "Проверьте актуальность, сообщите клиенту и назначьте окно.";
+  const action = role === "client"
+    ? { to: "/updates", label: "Записаться на обновление" }
+    : role === "manager"
+      ? { to: "/reports", label: "Открыть отчёты" }
+      : { to: "/installations?outdated=1", label: "Базы к обновлению" };
 
   return (
     <>
-      <PageHeader kicker={formatToday()} title={`${greeting()}, ${name}`} lede={lede} />
+      <PageHeader
+        kicker={formatToday()}
+        title={role === "client" ? "Обзор моих баз" : "Обзор сопровождения 1С"}
+        lede={role === "client" ? user?.client_name ?? undefined : undefined}
+        actions={<Link className="btn btn-primary" to={action.to}>{action.label}<Icon name="arrow" /></Link>}
+      />
       {state.status === "loading" && !state.data ? <SkeletonList rows={4} /> : null}
       {state.status === "error" && !state.data ? (
         <ErrorState message={state.error?.detail ?? "Не удалось собрать обзор"} onRetry={state.reload} />
       ) : null}
       {state.data?.kind === "staff" ? <StaffHome data={state.data} /> : null}
       {state.data?.kind === "manager" ? <ManagerHome data={state.data} /> : null}
-      {state.data?.kind === "client" ? <ClientHome data={state.data} company={user?.client_name} /> : null}
+      {state.data?.kind === "client" ? <ClientHome data={state.data} /> : null}
     </>
+  );
+}
+
+function OverviewMetric({ to, icon, label, value }: {
+  to: string;
+  icon: IconName;
+  label: string;
+  value: number;
+}) {
+  return (
+    <Link className="metric overview-metric" to={to}>
+      <span className="metric-icon"><Icon name={icon} /></span>
+      <Icon name="arrow" />
+      <b>{value}</b>
+      <span>{label}</span>
+    </Link>
   );
 }
 
 function StaffHome({ data }: { data: Extract<HomeData, { kind: "staff" }> }) {
   return (
     <>
-      <section className="metrics">
-        <Link className="metric" to="/clients">
-          <span>Клиенты</span>
-          <b>{data.clientsTotal}</b>
-          <small>в реестре</small>
-        </Link>
-        <Link className="metric" to="/installations?outdated=1">
-          <span>Ждут релиза</span>
-          <b>{data.outdated.total}</b>
-          <small>{plural(data.outdated.total, "установка", "установки", "установок")}</small>
-        </Link>
-        <Link className="metric" to="/notifications">
-          <span>Непрочитанные</span>
-          <b>{data.notes.unread}</b>
-          <small>уведомления</small>
-        </Link>
-        <Link className="metric" to="/configurations">
-          <span>Конфигурации</span>
-          <b>{data.configTotal}</b>
-          <small>в каталоге</small>
-        </Link>
+      <section className="metrics" aria-label="Сводка сопровождения">
+        <OverviewMetric to="/installations?outdated=1" icon="refresh" label="Базы к обновлению" value={data.outdated.total} />
+        <OverviewMetric to="/notifications" icon="bell" label="Непрочитанные уведомления" value={data.notes.unread} />
+        <OverviewMetric to="/clients" icon="building" label="Клиенты" value={data.clientsTotal} />
+        <OverviewMetric to="/configurations" icon="book" label="Конфигурации" value={data.configTotal} />
       </section>
       <div className="split">
         <section className="panel">
           <div className="panel-head">
-            <h2>Отстают от релиза</h2>
-            <Link to="/checks">Все проверки</Link>
+            <h2>Базы, которым нужно обновление</h2>
+            <Link to="/installations?outdated=1">Все устаревшие базы</Link>
           </div>
           {data.outdated.items.length === 0 ? (
             <EmptyState title="Всё актуально" text="Среди установок нет баз старше текущего релиза." />
@@ -155,8 +159,8 @@ function StaffHome({ data }: { data: Extract<HomeData, { kind: "staff" }> }) {
         </section>
         <section className="panel">
           <div className="panel-head">
-            <h2>Последние обновления</h2>
-            <Link to="/updates">Очередь</Link>
+            <h2>Последние заявки</h2>
+            <Link to="/updates">Все обновления</Link>
           </div>
           {data.updates.items.length === 0 ? (
             <EmptyState title="Очередь пуста" text="Запросов и назначенных работ пока нет." />
@@ -188,7 +192,7 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
           <small>{plural(data.updated.total_updates, "обновление", "обновления", "обновлений")} в истории</small>
         </Link>
         <Link className="metric" to="/reports">
-          <span>Отстают</span>
+          <span>Клиенты с устаревшими базами</span>
           <b>{data.outdated.total_clients}</b>
           <small>
             {data.outdated.total_configurations}{" "}
@@ -204,8 +208,8 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
       <div className="split">
         <section className="panel">
           <div className="panel-head">
-            <h2>Кто в плане</h2>
-            <Link to="/reports">Отчёт</Link>
+            <h2>Обновления в работе и в плане</h2>
+            <Link to="/reports">Открыть отчёт</Link>
           </div>
           {data.summary.planned.length === 0 ? (
             <EmptyState title="План пуст" text="Нет запрошенных, назначенных или идущих обновлений." />
@@ -230,7 +234,7 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
         </section>
         <section className="panel">
           <div className="panel-head">
-            <h2>Нужен релиз</h2>
+            <h2>Клиенты с устаревшими базами</h2>
           </div>
           {data.outdated.clients.length === 0 ? (
             <EmptyState title="Отстающих нет" text="Все учтённые базы на текущем релизе." />
@@ -257,42 +261,33 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
   );
 }
 
-function ClientHome({
-  data,
-  company,
-}: {
-  data: Extract<HomeData, { kind: "client" }>;
-  company?: string | null;
-}) {
-  const outdated = data.installations.items.filter((item) => item.is_outdated);
+function ClientHome({ data }: { data: Extract<HomeData, { kind: "client" }> }) {
   return (
     <>
-      {outdated.length > 0 ? (
+      {data.outdatedTotal > 0 ? (
         <div className="callout">
           <div>
-            <h2>Есть что обновить</h2>
+            <h2>Есть базы к обновлению</h2>
             <p className="lede">
-              {company ? `${company}: ` : ""}
-              {outdated.length} {plural(outdated.length, "база отстала", "базы отстали", "баз отстали")} от текущего релиза.
+              {data.outdatedTotal} {plural(data.outdatedTotal, "база требует", "базы требуют", "баз требуют")} обновления.
             </p>
           </div>
-          <Link className="btn btn-primary" to={`/updates?installation=${outdated[0]?.id ?? ""}`}>
-            Выбрать дату
+          <Link className="btn btn-quiet" to="/installations?outdated=1">
+            Выбрать базу <Icon name="arrow" />
           </Link>
         </div>
       ) : (
         <div className="callout calm">
           <div>
-            <h2>Релизы на месте</h2>
-            <p className="lede">Среди ваших баз нет устаревших установок.</p>
+            <h2>{data.installations.total ? "Устаревших баз нет" : "Базы ещё не добавлены"}</h2>
           </div>
         </div>
       )}
       <div className="split">
         <section className="panel">
           <div className="panel-head">
-            <h2>Базы</h2>
-            <Link to="/installations">Все</Link>
+            <h2>Мои базы</h2>
+            <Link to="/installations">Все базы</Link>
           </div>
           {data.installations.items.length === 0 ? (
             <EmptyState
@@ -321,7 +316,7 @@ function ClientHome({
           <section className="panel">
             <div className="panel-head">
               <h2>Уведомления</h2>
-              <Link to="/notifications">{data.notes.unread ? `${data.notes.unread} новых` : "Все"}</Link>
+              <Link to="/notifications">Все уведомления{data.notes.unread ? ` (${data.notes.unread})` : ""}</Link>
             </div>
             {data.notes.items.length === 0 ? (
               <p className="meta">Новых писем от сопровождения нет.</p>
@@ -341,7 +336,7 @@ function ClientHome({
           <section className="panel">
             <div className="panel-head">
               <h2>Обновления</h2>
-              <Link to="/updates">Запись</Link>
+              <Link to="/updates">Мои заявки</Link>
             </div>
             {data.updates.items.length === 0 ? (
               <p className="meta">Вы ещё не записывались на обновление.</p>

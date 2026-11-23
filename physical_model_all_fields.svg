@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1100" viewBox="0 0 1660 1100">
+<style>.bg{fill:#292929}.table{fill:#303030;stroke:#1689d8;stroke-width:2}.head{fill:#146da3}.title{fill:#fff;font:600 15px Segoe UI,Arial}.field{fill:#e6e6e6;font:13px Segoe UI,Arial}.type{fill:#aeb7bd;font:12px Consolas,monospace;text-anchor:end}.pk{fill:#e9bb45;font:11px Segoe UI Symbol}.fk{fill:#55a9df;font:11px Segoe UI Symbol}.line{fill:none;stroke:#1689d8;stroke-width:1.35;opacity:.8}.dot{fill:#1689d8;stroke:#292929;stroke-width:1}.cap{fill:#9aa5ab;font:13px Segoe UI,Arial}</style>
+<rect class="bg" width="1660" height="1100"/>
+<path class="line" d="M330 85 H348 V223 H390"/><circle class="dot" cx="330" cy="85" r="3.5"/><circle class="dot" cx="390" cy="223" r="3.5"/>
+<path class="line" d="M390 85 H354 V487 H330"/><circle class="dot" cx="390" cy="85" r="3.5"/><circle class="dot" cx="330" cy="487" r="3.5"/>
+<path class="line" d="M330 395 H360 V583 H390"/><circle class="dot" cx="330" cy="395" r="3.5"/><circle class="dot" cx="390" cy="583" r="3.5"/>
+<path class="line" d="M330 765 H366 V788 H390"/><circle class="dot" cx="330" cy="765" r="3.5"/><circle class="dot" cx="390" cy="788" r="3.5"/>
+<path class="line" d="M330 395 H572 V398 H790"/><circle class="dot" cx="330" cy="395" r="3.5"/><circle class="dot" cx="790" cy="398" r="3.5"/>
+<path class="line" d="M330 765 H548 V421 H790"/><circle class="dot" cx="330" cy="765" r="3.5"/><circle class="dot" cx="790" cy="421" r="3.5"/>
+<path class="line" d="M720 765 H749 V444 H790"/><circle class="dot" cx="720" cy="765" r="3.5"/><circle class="dot" cx="790" cy="444" r="3.5"/>
+<path class="line" d="M330 395 H770 V172 H1210"/><circle class="dot" cx="330" cy="395" r="3.5"/><circle class="dot" cx="1210" cy="172" r="3.5"/>
+<path class="line" d="M1140 375 H1181 V195 H1210"/><circle class="dot" cx="1140" cy="375" r="3.5"/><circle class="dot" cx="1210" cy="195" r="3.5"/>
+<path class="line" d="M720 85 H977 V241 H1210"/><circle class="dot" cx="720" cy="85" r="3.5"/><circle class="dot" cx="1210" cy="241" r="3.5"/>
+<path class="line" d="M720 765 H953 V264 H1210"/><circle class="dot" cx="720" cy="765" r="3.5"/><circle class="dot" cx="1210" cy="264" r="3.5"/>
+<path class="line" d="M720 765 H959 V287 H1210"/><circle class="dot" cx="720" cy="765" r="3.5"/><circle class="dot" cx="1210" cy="287" r="3.5"/>
+<path class="line" d="M720 85 H965 V310 H1210"/><circle class="dot" cx="720" cy="85" r="3.5"/><circle class="dot" cx="1210" cy="310" r="3.5"/>
+<path class="line" d="M720 445 H971 V333 H1210"/><circle class="dot" cx="720" cy="445" r="3.5"/><circle class="dot" cx="1210" cy="333" r="3.5"/>
+<path class="line" d="M720 445 H977 V670 H1210"/><circle class="dot" cx="720" cy="445" r="3.5"/><circle class="dot" cx="1210" cy="670" r="3.5"/>
+<path class="line" d="M330 395 H758 V693 H1210"/><circle class="dot" cx="330" cy="395" r="3.5"/><circle class="dot" cx="1210" cy="693" r="3.5"/>
+<path class="line" d="M1140 375 H1169 V716 H1210"/><circle class="dot" cx="1140" cy="375" r="3.5"/><circle class="dot" cx="1210" cy="716" r="3.5"/>
+<path class="line" d="M1210 80 H1405 V739 H1600"/><circle class="dot" cx="1210" cy="80" r="3.5"/><circle class="dot" cx="1600" cy="739" r="3.5"/>
+<path class="line" d="M720 85 H971 V762 H1210"/><circle class="dot" cx="720" cy="85" r="3.5"/><circle class="dot" cx="1210" cy="762" r="3.5"/>
+<path class="line" d="M720 445 H977 V785 H1210"/><circle class="dot" cx="720" cy="445" r="3.5"/><circle class="dot" cx="1210" cy="785" r="3.5"/>
+<g transform="translate(30 40)"><rect class="table" width="300" height="153" rx="2"/><rect class="head" width="300" height="30"/><text class="title" x="9" y="20">▦ roles</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="290" y="45">uuid</text>
+<text class="field" x="27" y="68">code</text><text class="type" x="290" y="68">varchar(32) NN</text>
+<text class="field" x="27" y="91">name</text><text class="type" x="290" y="91">varchar(128) NN</text>
+<text class="field" x="27" y="114">created_at</text><text class="type" x="290" y="114">timestamptz NN</text>
+<text class="field" x="27" y="137">updated_at</text><text class="type" x="290" y="137">timestamptz NN</text>
+</g>
+<g transform="translate(390 40)"><rect class="table" width="330" height="245" rx="2"/><rect class="head" width="330" height="30"/><text class="title" x="9" y="20">▦ employees</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="320" y="45">uuid</text>
+<text class="field" x="27" y="68">full_name</text><text class="type" x="320" y="68">varchar(255) NN</text>
+<text class="field" x="27" y="91">email</text><text class="type" x="320" y="91">varchar(255) NN</text>
+<text class="field" x="27" y="114">hashed_password</text><text class="type" x="320" y="114">varchar(255) NN</text>
+<text class="field" x="27" y="137">phone</text><text class="type" x="320" y="137">varchar(32)</text>
+<text class="field" x="27" y="160">is_active</text><text class="type" x="320" y="160">boolean NN</text>
+<text class="fk" x="9" y="183">●</text>
+<text class="field" x="27" y="183">role_id</text><text class="type" x="320" y="183">uuid NN</text>
+<text class="field" x="27" y="206">created_at</text><text class="type" x="320" y="206">timestamptz NN</text>
+<text class="field" x="27" y="229">updated_at</text><text class="type" x="320" y="229">timestamptz NN</text>
+</g>
+<g transform="translate(30 350)"><rect class="table" width="300" height="199" rx="2"/><rect class="head" width="300" height="30"/><text class="title" x="9" y="20">▦ clients</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="290" y="45">uuid</text>
+<text class="field" x="27" y="68">company_name</text><text class="type" x="290" y="68">varchar(255) NN</text>
+<text class="field" x="27" y="91">phone</text><text class="type" x="290" y="91">varchar(32) NN</text>
+<text class="field" x="27" y="114">email</text><text class="type" x="290" y="114">varchar(255) NN</text>
+<text class="fk" x="9" y="137">●</text>
+<text class="field" x="27" y="137">responsible_employee_id</text><text class="type" x="290" y="137">uuid</text>
+<text class="field" x="27" y="160">created_at</text><text class="type" x="290" y="160">timestamptz NN</text>
+<text class="field" x="27" y="183">updated_at</text><text class="type" x="290" y="183">timestamptz NN</text>
+</g>
+<g transform="translate(390 400)"><rect class="table" width="330" height="245" rx="2"/><rect class="head" width="330" height="30"/><text class="title" x="9" y="20">▦ client_users</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="320" y="45">uuid</text>
+<text class="field" x="27" y="68">full_name</text><text class="type" x="320" y="68">varchar(255) NN</text>
+<text class="field" x="27" y="91">email</text><text class="type" x="320" y="91">varchar(255) NN</text>
+<text class="field" x="27" y="114">hashed_password</text><text class="type" x="320" y="114">varchar(255) NN</text>
+<text class="field" x="27" y="137">phone</text><text class="type" x="320" y="137">varchar(32)</text>
+<text class="field" x="27" y="160">is_active</text><text class="type" x="320" y="160">boolean NN</text>
+<text class="fk" x="9" y="183">●</text>
+<text class="field" x="27" y="183">client_id</text><text class="type" x="320" y="183">uuid NN</text>
+<text class="field" x="27" y="206">created_at</text><text class="type" x="320" y="206">timestamptz NN</text>
+<text class="field" x="27" y="229">updated_at</text><text class="type" x="320" y="229">timestamptz NN</text>
+</g>
+<g transform="translate(30 720)"><rect class="table" width="300" height="153" rx="2"/><rect class="head" width="300" height="30"/><text class="title" x="9" y="20">▦ configurations</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="290" y="45">uuid</text>
+<text class="field" x="27" y="68">name</text><text class="type" x="290" y="68">varchar(255) NN</text>
+<text class="field" x="27" y="91">description</text><text class="type" x="290" y="91">text</text>
+<text class="field" x="27" y="114">created_at</text><text class="type" x="290" y="114">timestamptz NN</text>
+<text class="field" x="27" y="137">updated_at</text><text class="type" x="290" y="137">timestamptz NN</text>
+</g>
+<g transform="translate(390 720)"><rect class="table" width="330" height="222" rx="2"/><rect class="head" width="330" height="30"/><text class="title" x="9" y="20">▦ configuration_versions</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="320" y="45">uuid</text>
+<text class="fk" x="9" y="68">●</text>
+<text class="field" x="27" y="68">configuration_id</text><text class="type" x="320" y="68">uuid NN</text>
+<text class="field" x="27" y="91">version</text><text class="type" x="320" y="91">varchar(64) NN</text>
+<text class="field" x="27" y="114">released_at</text><text class="type" x="320" y="114">date</text>
+<text class="field" x="27" y="137">is_current</text><text class="type" x="320" y="137">boolean NN</text>
+<text class="field" x="27" y="160">notes</text><text class="type" x="320" y="160">text</text>
+<text class="field" x="27" y="183">created_at</text><text class="type" x="320" y="183">timestamptz NN</text>
+<text class="field" x="27" y="206">updated_at</text><text class="type" x="320" y="206">timestamptz NN</text>
+</g>
+<g transform="translate(790 330)"><rect class="table" width="350" height="199" rx="2"/><rect class="head" width="350" height="30"/><text class="title" x="9" y="20">▦ client_configurations</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="340" y="45">uuid</text>
+<text class="fk" x="9" y="68">●</text>
+<text class="field" x="27" y="68">client_id</text><text class="type" x="340" y="68">uuid NN</text>
+<text class="fk" x="9" y="91">●</text>
+<text class="field" x="27" y="91">configuration_id</text><text class="type" x="340" y="91">uuid NN</text>
+<text class="fk" x="9" y="114">●</text>
+<text class="field" x="27" y="114">installed_version_id</text><text class="type" x="340" y="114">uuid NN</text>
+<text class="field" x="27" y="137">infobase_name</text><text class="type" x="340" y="137">varchar(255)</text>
+<text class="field" x="27" y="160">created_at</text><text class="type" x="340" y="160">timestamptz NN</text>
+<text class="field" x="27" y="183">updated_at</text><text class="type" x="340" y="183">timestamptz NN</text>
+</g>
+<g transform="translate(1210 35)"><rect class="table" width="390" height="360" rx="2"/><rect class="head" width="390" height="30"/><text class="title" x="9" y="20">▦ scheduled_updates</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="380" y="45">uuid</text>
+<text class="field" x="27" y="68">status</text><text class="type" x="380" y="68">varchar(32) NN</text>
+<text class="field" x="27" y="91">comment</text><text class="type" x="380" y="91">text</text>
+<text class="field" x="27" y="114">completed_at</text><text class="type" x="380" y="114">timestamptz</text>
+<text class="fk" x="9" y="137">●</text>
+<text class="field" x="27" y="137">client_id</text><text class="type" x="380" y="137">uuid NN</text>
+<text class="fk" x="9" y="160">●</text>
+<text class="field" x="27" y="160">client_configuration_id</text><text class="type" x="380" y="160">uuid NN</text>
+<text class="field" x="27" y="183">slot_id</text><text class="type" x="380" y="183">uuid</text>
+<text class="fk" x="9" y="206">●</text>
+<text class="field" x="27" y="206">assigned_specialist_id</text><text class="type" x="380" y="206">uuid</text>
+<text class="fk" x="9" y="229">●</text>
+<text class="field" x="27" y="229">source_version_id</text><text class="type" x="380" y="229">uuid</text>
+<text class="fk" x="9" y="252">●</text>
+<text class="field" x="27" y="252">target_version_id</text><text class="type" x="380" y="252">uuid</text>
+<text class="fk" x="9" y="275">●</text>
+<text class="field" x="27" y="275">requested_by_employee_id</text><text class="type" x="380" y="275">uuid</text>
+<text class="fk" x="9" y="298">●</text>
+<text class="field" x="27" y="298">requested_by_client_user_id</text><text class="type" x="380" y="298">uuid</text>
+<text class="field" x="27" y="321">created_at</text><text class="type" x="380" y="321">timestamptz NN</text>
+<text class="field" x="27" y="344">updated_at</text><text class="type" x="380" y="344">timestamptz NN</text>
+</g>
+<g transform="translate(1210 510)"><rect class="table" width="390" height="337" rx="2"/><rect class="head" width="390" height="30"/><text class="title" x="9" y="20">▦ notifications</text>
+<text class="pk" x="9" y="45">◆</text>
+<text class="field" x="27" y="45">id</text><text class="type" x="380" y="45">uuid</text>
+<text class="field" x="27" y="68">type</text><text class="type" x="380" y="68">varchar(32) NN</text>
+<text class="field" x="27" y="91">title</text><text class="type" x="380" y="91">varchar(255) NN</text>
+<text class="field" x="27" y="114">message</text><text class="type" x="380" y="114">text NN</text>
+<text class="field" x="27" y="137">is_read</text><text class="type" x="380" y="137">boolean NN</text>
+<text class="fk" x="9" y="160">●</text>
+<text class="field" x="27" y="160">recipient_id</text><text class="type" x="380" y="160">uuid NN</text>
+<text class="fk" x="9" y="183">●</text>
+<text class="field" x="27" y="183">client_id</text><text class="type" x="380" y="183">uuid NN</text>
+<text class="fk" x="9" y="206">●</text>
+<text class="field" x="27" y="206">client_configuration_id</text><text class="type" x="380" y="206">uuid</text>
+<text class="fk" x="9" y="229">●</text>
+<text class="field" x="27" y="229">scheduled_update_id</text><text class="type" x="380" y="229">uuid</text>
+<text class="fk" x="9" y="252">●</text>
+<text class="field" x="27" y="252">created_by_employee_id</text><text class="type" x="380" y="252">uuid</text>
+<text class="fk" x="9" y="275">●</text>
+<text class="field" x="27" y="275">created_by_client_user_id</text><text class="type" x="380" y="275">uuid</text>
+<text class="field" x="27" y="298">created_at</text><text class="type" x="380" y="298">timestamptz NN</text>
+<text class="field" x="27" y="321">updated_at</text><text class="type" x="380" y="321">timestamptz NN</text>
+</g>
+<text class="cap" x="30" y="1075">Physical data model — all columns of the selected tables</text></svg>

@@ -53,8 +53,7 @@ export function SlotsPage() {
   return (
     <>
       <PageHeader
-        kicker="Расписание"
-        title="Окна записи"
+        title="Расписание записи"
         lede="День, время и число мест. Клиент видит только свободные будущие окна."
         actions={canWrite ? <Button onClick={() => setCreating(true)}>Открыть окно</Button> : null}
       />

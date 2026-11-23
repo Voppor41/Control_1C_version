@@ -40,8 +40,7 @@ export function ClientsPage() {
   return (
     <>
       <PageHeader
-        kicker="Клиенты"
-        title={isClient ? "Моя организация" : "Организации"}
+        title={isClient ? "Моя организация" : "Клиенты"}
         lede={
           isClient
             ? "Карточка компании, к которой привязана ваша учётная запись."

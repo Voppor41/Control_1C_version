@@ -10,7 +10,9 @@ export type IconName =
   | "calendar"
   | "refresh"
   | "chart"
-  | "users";
+  | "users"
+  | "close"
+  | "arrow";
 
 export function Icon({ name }: { name: IconName }) {
   return (
@@ -21,6 +23,8 @@ export function Icon({ name }: { name: IconName }) {
 }
 
 const paths: Record<IconName, ReactNode> = {
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   home: (
     <>
       <path d="M4 11 12 4l8 7" />
@@ -93,7 +97,7 @@ const paths: Record<IconName, ReactNode> = {
 export function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="3" fill="#8c2f2a" />
+      <rect width="32" height="32" rx="8" fill="var(--accent)" />
       <rect x="8" y="3" width="21" height="26" fill="#f3efe6" />
       <path d="M12 11h13M12 16h9M12 21h11" stroke="#1c1914" strokeWidth="1.6" />
       <circle cx="4" cy="9" r="1.15" fill="#f3efe6" />

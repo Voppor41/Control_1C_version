@@ -20,7 +20,7 @@ export function InstallationCard({
   onChanged: () => void;
   showClient?: boolean;
 }) {
-  const { canWrite, canBook } = useAccess();
+  const { canWrite, canBook, isClient } = useAccess();
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
@@ -81,9 +81,9 @@ export function InstallationCard({
           )}
         </h3>
         <p>
-          {showClient ? item.configuration_name : item.company_name}
-          {item.infobase_name ? ` · ${item.infobase_name}` : ""}
-          {" · "}
+          {[showClient ? item.configuration_name : isClient ? null : item.company_name, item.infobase_name]
+            .filter(Boolean)
+            .map((part) => `${part} · `)}
           {item.last_checked_at ? `проверка ${formatDateTime(item.last_checked_at)}` : "проверки ещё не было"}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function InstallationCard({
       <div className="entry-actions">
         {canBook ? (
           <Link className="btn btn-quiet btn-sm" to={`/updates?installation=${item.id}`}>
-            Записать
+            {isClient ? "Записаться на обновление" : "Записать"}
           </Link>
         ) : null}
         {canWrite ? (

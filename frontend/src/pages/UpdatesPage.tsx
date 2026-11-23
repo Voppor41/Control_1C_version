@@ -54,22 +54,21 @@ export function UpdatesPage() {
   return (
     <>
       <PageHeader
-        kicker="Работы"
         title="Обновления"
         lede={
           isClient
-            ? "Запросите обновление и выберите свободное окно."
-            : "Запросы клиентов, назначенные даты и смена статуса."
+            ? "Выберите базу и свободное время. Статус заявки появится в списке ниже."
+            : "Заявки клиентов, назначенные даты и статусы работ."
         }
         actions={
           canBook && !isClient ? (
-            <Button onClick={() => setCreating(true)}>Запросить</Button>
+            <Button onClick={() => setCreating(true)}>Запросить обновление</Button>
           ) : null
         }
       />
       {isClient && canBook ? (
         <section className="panel">
-          <h2>Запись</h2>
+          <h2>Запись на обновление</h2>
           <RequestForm preset={params.get("installation")} onCreated={list.reload} />
         </section>
       ) : null}
@@ -173,11 +172,13 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
   return (
     <form className="stack" onSubmit={onSubmit}>
       {submit.error && !submit.error.fieldErrors.client_configuration_id ? <Banner>{submit.error.detail}</Banner> : null}
-      {isClient ? null : (
-        <Field label="Поиск базы">
-          <TextInput value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Клиент или конфигурация" />
-        </Field>
-      )}
+      <Field label="Поиск базы">
+        <TextInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={isClient ? "Конфигурация или название базы" : "Клиент, конфигурация или название базы"}
+        />
+      </Field>
       <Field label="База" error={submit.error?.fieldErrors.client_configuration_id}>
         {installations.status === "error" ? <Banner>{installations.error?.detail ?? "Не удалось загрузить базы"}</Banner> : null}
         <div className="choice-grid">
@@ -185,6 +186,7 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
             <InstallationChoice
               key={item.id}
               item={item}
+              showCompany={!isClient}
               active={installationId === item.id}
               onClick={() => setInstallationId(item.id)}
             />
@@ -210,18 +212,22 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
 
 function InstallationChoice({
   item,
+  showCompany,
   active,
   onClick,
 }: {
   item: ClientConfigurationRead;
+  showCompany: boolean;
   active: boolean;
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={active ? "choice is-on" : "choice"} onClick={onClick}>
+    <button type="button" className={active ? "choice is-on" : "choice"} aria-pressed={active} onClick={onClick}>
       <b>{item.configuration_name}</b>
       <small>
-        {item.company_name} · {item.installed_version}
+        {showCompany ? `${item.company_name} · ` : ""}
+        {item.infobase_name ? `${item.infobase_name} · ` : ""}
+        {item.installed_version}
         {item.current_version ? ` → ${item.current_version}` : ""}
       </small>
     </button>

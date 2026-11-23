@@ -15,7 +15,7 @@ const LIMIT = 20;
 export function ClientPage() {
   const { clientId = "" } = useParams();
   const navigate = useNavigate();
-  const { canWrite } = useAccess();
+  const { canWrite, isClient } = useAccess();
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
@@ -53,7 +53,7 @@ export function ClientPage() {
 
   return (
     <>
-      <Crumbs items={[{ to: "/clients", label: "Организации" }, { label: row.company_name }]} />
+      <Crumbs items={[{ to: "/clients", label: isClient ? "Моя организация" : "Клиенты" }, { label: row.company_name }]} />
       <PageHeader
         kicker="Клиент"
         title={row.company_name}
@@ -92,7 +92,7 @@ export function ClientPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2>Установки</h2>
+            <h2>Базы 1С</h2>
             <p className="lede">Конфигурации, которые стоят у клиента, и их версии.</p>
           </div>
           {canWrite ? <Button onClick={() => setAdding(true)}>Добавить базу</Button> : null}
