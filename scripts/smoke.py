@@ -14,8 +14,13 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from calendar import monthrange
 from datetime import date, datetime, time as clock, timedelta
+from io import BytesIO
 from urllib.parse import urlencode
+from xml.etree import ElementTree
+from zipfile import ZipFile
+from zoneinfo import ZoneInfo
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 STAMP = int(time.time())
@@ -55,6 +60,23 @@ def request(method: str, path: str, token: str | None = None, body=None, expecte
 def ok(label: str) -> None:
     """Печатает успешный шаг."""
     print(f"OK {label}")
+
+
+def check_excel(path: str, token: str, expected_cells: dict[str, str], expected_text: str | None = None) -> None:
+    request_path = f"{path}&format=xlsx" if "?" in path else f"{path}?format=xlsx"
+    req = urllib.request.Request(BASE + request_path, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        if response.headers.get_content_type() != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+            raise SmokeError(f"{path} did not return Excel")
+        workbook = response.read()
+    with ZipFile(BytesIO(workbook)) as archive:
+        sheet = ElementTree.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+        for address, expected in expected_cells.items():
+            actual = sheet.findtext(f".//{{*}}c[@r='{address}']/{{*}}v")
+            if actual != expected:
+                raise SmokeError(f"{path} Excel cell {address}: expected {expected}, got {actual}")
+        if expected_text and expected_text not in archive.read("xl/sharedStrings.xml").decode():
+            raise SmokeError(f"{path} missing expected value in Excel: {expected_text}")
 
 
 def login(email: str, password: str) -> str:
@@ -381,7 +403,12 @@ def main() -> None:
         raise SmokeError(inbox)
     ok("4.4 status changes and installed version advanced")
 
-    updated = request("GET", "/api/reports/updated-clients?" + urlencode({"q": company}), manager)
+    completion_day = datetime.fromisoformat(done["completed_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
+    month_from = completion_day.replace(day=1)
+    month_to = completion_day.replace(day=monthrange(completion_day.year, completion_day.month)[1])
+    month_filter = urlencode({"q": company, "date_from": month_from, "date_to": month_to})
+    updated_path = f"/api/reports/updated-clients?{month_filter}"
+    updated = request("GET", updated_path, manager)
     if updated["total_clients"] != 1 or updated["clients"][0]["updates"][0]["target_version"] != "1.0.1":
         raise SmokeError(updated)
     demo_updated = request("GET", "/api/reports/updated-clients?" + urlencode({"q": "Василёк"}), manager)
@@ -399,6 +426,14 @@ def main() -> None:
         raise SmokeError(summary)
     if not any(item["company_name"] == company for item in summary["completed"]):
         raise SmokeError(summary)
+    completed_month = request("GET", f"/api/reports/updates?{month_filter}", manager)
+    if completed_month["scheduled_count"] != int(month_from <= slot_day <= month_to) or completed_month["completed_count"] != 1:
+        raise SmokeError(completed_month)
+    slot_filter = urlencode({"q": company, "date_from": slot_day, "date_to": slot_day})
+    slot_path = f"/api/reports/updates?{slot_filter}"
+    on_schedule = request("GET", slot_path, manager)
+    if on_schedule["scheduled_count"] != 1 or on_schedule["completed_count"] != 0:
+        raise SmokeError(on_schedule)
     head_outdated = request("GET", "/api/reports/outdated-clients?" + urlencode({"q": "Ромашка"}), manager)
     if head_outdated["total_clients"] < 1:
         raise SmokeError(head_outdated)
@@ -406,6 +441,11 @@ def main() -> None:
     if gone["total_clients"] != 0:
         raise SmokeError(gone)
     ok("5.2 completed vs planned, and the head's outdated list")
+    check_excel(slot_path, manager, {"B6": "1", "B7": "0"}, company)
+    check_excel(updated_path, manager, {"B6": "1"}, company)
+    check_excel("/api/reports/outdated-clients?" + urlencode({"q": "Ромашка"}), manager, {}, "Ромашка")
+    request("GET", "/api/reports/updates?format=xlsx", client, expected=403)
+    ok("5.3 Excel exports and permissions")
 
     request("DELETE", f"/api/clients/{blank['id']}", admin, expected=204)
     request("DELETE", f"/api/clients/{created_client['id']}", specialist, expected=409)

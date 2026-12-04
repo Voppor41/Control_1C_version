@@ -164,7 +164,7 @@ A client user must be linked to a company (`client_id`). Create the company firs
 
 Search and filters use query parameters: `q`, `status`, `role`, `outdated`, `is_read`, `date_from`, `date_to`, `client_id`. Lists are paged with `limit` and `offset`.
 
-Planned updates in report 5.2 are `requested`, `scheduled`, and `in_progress`. `completed` and `cancelled` are counted separately in `by_status`. An optional date range applies `completed_at` to finished updates and the slot date (or creation date, if no slot) to the rest.
+On the Reports page, use **Сформировать отчёт** to load the selected report and **Скачать Excel** to export it with the same filters. The updated organizations report opens on the current calendar month in Moscow time. The plan-and-actual report counts dates recorded in assigned slots, including completed or cancelled work that still has a slot. Actual work is counted by its completion date in Moscow time. The overview keeps its separate `planned_count` for open work in `requested`, `scheduled`, and `in_progress`. Report endpoints accept `format=xlsx` for Excel exports and return JSON by default.
 
 Status transitions: `requested → scheduled|cancelled`, `scheduled → in_progress|cancelled|requested`, `in_progress → completed|cancelled`. Moving to `completed` sets the installation's version to the target release and stores source/target on the update so report 5.1 still shows the old and new versions.
 

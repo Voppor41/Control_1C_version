@@ -390,10 +390,12 @@ export type UpdatesReport = {
   date_from: string | null;
   date_to: string | null;
   planned_count: number;
+  scheduled_count: number;
   completed_count: number;
   cancelled_count: number;
   by_status: Record<string, number>;
   planned: UpdateBrief[];
+  scheduled: UpdateBrief[];
   completed: UpdateBrief[];
 };
 

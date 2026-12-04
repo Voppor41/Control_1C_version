@@ -51,7 +51,11 @@ type RequestOptions = {
   method?: string;
   body?: unknown;
   auth?: boolean;
+  binary?: boolean;
 };
+
+export type ReportKind = "updates" | "updated-clients" | "outdated-clients";
+export type ReportQuery = { date_from?: string; date_to?: string; q?: string };
 
 let onUnauthorized: () => void = () => {};
 
@@ -77,7 +81,9 @@ function readJson(text: string): unknown {
   }
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+function request(path: string, options: RequestOptions & { binary: true }): Promise<Blob>;
+function request<T>(path: string, options?: RequestOptions): Promise<T>;
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T | Blob> {
   const headers = new Headers();
   if (options.auth !== false) {
     const token = readToken();
@@ -102,6 +108,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (response.status === 204) return undefined as T;
+  if (response.ok && options.binary) return response.blob();
   const text = await response.text();
   const payload = text ? readJson(text) : null;
 
@@ -243,10 +250,12 @@ export const api = {
   changeUpdateStatus: (id: string, body: StatusChange) =>
     request<ScheduledUpdateDetail>(`/api/scheduled-updates/${id}/status`, { method: "PATCH", body }),
 
-  reportUpdatedClients: (query: { date_from?: string; date_to?: string; q?: string } = {}) =>
+  reportUpdatedClients: (query: ReportQuery = {}) =>
     request<UpdatedClientsReport>(withQuery("/api/reports/updated-clients", query)),
-  reportUpdates: (query: { date_from?: string; date_to?: string; q?: string } = {}) =>
+  reportUpdates: (query: ReportQuery = {}) =>
     request<UpdatesReport>(withQuery("/api/reports/updates", query)),
   reportOutdated: (query: { q?: string; client_id?: string } = {}) =>
     request<OutdatedReport>(withQuery("/api/reports/outdated-clients", query)),
+  reportExcel: (report: ReportKind, query: ReportQuery) =>
+    request(withQuery(`/api/reports/${report}`, { ...query, format: "xlsx" }), { binary: true }),
 };

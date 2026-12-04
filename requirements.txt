@@ -8,3 +8,5 @@ greenlet
 bcrypt
 PyJWT
 email-validator
+XlsxWriter>=3.2,<4
+tzdata; sys_platform == "win32"

@@ -552,12 +552,14 @@ class UpdateBrief(BaseModel):
 
 
 class UpdatesReport(BaseModel):
-    """Счётчики плана и факта. planned_count не включает выполненные и отменённые."""
+    """scheduled_count считает назначения; planned_count показывает открытые работы."""
     date_from: date | None
     date_to: date | None
     planned_count: int
+    scheduled_count: int
     completed_count: int
     cancelled_count: int
     by_status: dict[str, int]
     planned: list[UpdateBrief]
+    scheduled: list[UpdateBrief]
     completed: list[UpdateBrief]

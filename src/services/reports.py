@@ -1,8 +1,9 @@
 """Отчёты руководителя: обновлённые клиенты, план против факта и устаревшие конфигурации."""
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, cast, func, or_, select
+from sqlalchemy import and_, case, cast, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.sqltypes import Date
@@ -26,22 +27,32 @@ from src.services.common import like_pattern
 
 # Ещё не сделано и не отменено. in_progress тоже «в плане»: работа начата, но отчёт факта — только completed.
 PLANNED = (UpdateStatus.REQUESTED, UpdateStatus.SCHEDULED, UpdateStatus.IN_PROGRESS)
+REPORT_TIMEZONE = ZoneInfo("Europe/Moscow")
 
 
 def _completed_bounds(date_from: date | None, date_to: date | None) -> list:
-    """Границы календарных суток по completed_at, в UTC."""
+    """Границы календарных суток по московскому времени."""
     conds = []
     if date_from is not None:
         conds.append(
             ScheduledUpdate.completed_at
-            >= datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+            >= datetime.combine(date_from, time.min, tzinfo=REPORT_TIMEZONE)
         )
     if date_to is not None:
         conds.append(
             ScheduledUpdate.completed_at
-            < datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+            <= datetime.combine(date_to, time.max, tzinfo=REPORT_TIMEZONE)
         )
     return conds
+
+
+def _date_range(column, date_from: date | None, date_to: date | None):
+    conditions = []
+    if date_from is not None:
+        conditions.append(column >= date_from)
+    if date_to is not None:
+        conditions.append(column <= date_to)
+    return and_(true(), *conditions)
 
 
 async def updated_clients_report(
@@ -109,12 +120,23 @@ async def updates_summary(
     date_to: date | None,
     q: str | None,
 ) -> UpdatesReport:
-    """Отчёт 5.2. Запланированные — requested, scheduled и in_progress. Выполненные считаются отдельно."""
-    slot_or_created = func.coalesce(UpdateSlot.slot_date, cast(ScheduledUpdate.created_at, Date))
+    """Отчёт 5.2. Назначения по дате слота, фактическое выполнение по дате завершения."""
+    created_date = cast(func.timezone(REPORT_TIMEZONE.key, ScheduledUpdate.created_at), Date)
+    completed_date = cast(func.timezone(REPORT_TIMEZONE.key, ScheduledUpdate.completed_at), Date)
+    status_date = case(
+        (ScheduledUpdate.status == UpdateStatus.COMPLETED, completed_date),
+        else_=func.coalesce(UpdateSlot.slot_date, created_date),
+    )
+    in_status_period = _date_range(status_date, date_from, date_to)
+    in_schedule_period = and_(
+        UpdateSlot.id.is_not(None),
+        _date_range(UpdateSlot.slot_date, date_from, date_to),
+    )
     stmt = (
-        select(ScheduledUpdate)
+        select(ScheduledUpdate, in_status_period, in_schedule_period)
         .join(Client, Client.id == ScheduledUpdate.client_id)
         .outerjoin(UpdateSlot, UpdateSlot.id == ScheduledUpdate.slot_id)
+        .where(or_(in_status_period, in_schedule_period))
         .options(
             selectinload(ScheduledUpdate.client),
             selectinload(ScheduledUpdate.client_configuration).selectinload(ClientConfiguration.configuration),
@@ -124,40 +146,34 @@ async def updates_summary(
     )
     if q and q.strip():
         stmt = stmt.where(Client.company_name.ilike(like_pattern(q.strip()), escape="\\"))
-    if date_from is not None or date_to is not None:
-        other = []
-        if date_from is not None:
-            other.append(slot_or_created >= date_from)
-        if date_to is not None:
-            other.append(slot_or_created <= date_to)
-        completed = _completed_bounds(date_from, date_to)
-        # Выполненные фильтруем по дате завершения, остальные — по дате слота
-        # или по дню создания, если дату ещё не выбрали.
-        stmt = stmt.where(
-            or_(
-                and_(ScheduledUpdate.status == UpdateStatus.COMPLETED, *completed),
-                and_(ScheduledUpdate.status != UpdateStatus.COMPLETED, *other),
-            )
-        )
-    rows = list((await session.scalars(stmt)).unique().all())
+    rows = (await session.execute(stmt)).all()
     by_status = {status.value: 0 for status in UpdateStatus}
     planned: list[UpdateBrief] = []
+    scheduled: list[UpdateBrief] = []
     completed: list[UpdateBrief] = []
-    for row in rows:
-        by_status[row.status.value] = by_status.get(row.status.value, 0) + 1
+    for row, in_status, in_schedule in rows:
         brief = update_brief(row)
+        if in_schedule:
+            scheduled.append(brief)
+        if not in_status:
+            continue
+        by_status[row.status.value] = by_status.get(row.status.value, 0) + 1
         if row.status == UpdateStatus.COMPLETED:
             completed.append(brief)
         elif row.status in PLANNED:
             planned.append(brief)
     planned.sort(key=lambda item: (item.slot_date is None, item.slot_date or date.min, item.created_at))
+    scheduled.sort(key=lambda item: (item.slot_date or date.min, item.created_at))
+    completed.sort(key=lambda item: item.completed_at or item.created_at, reverse=True)
     return UpdatesReport(
         date_from=date_from,
         date_to=date_to,
         planned_count=sum(by_status[status.value] for status in PLANNED),
+        scheduled_count=len(scheduled),
         completed_count=by_status[UpdateStatus.COMPLETED.value],
         cancelled_count=by_status[UpdateStatus.CANCELLED.value],
         by_status=by_status,
         planned=planned,
+        scheduled=scheduled,
         completed=completed,
     )

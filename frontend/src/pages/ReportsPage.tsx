@@ -1,221 +1,258 @@
-import { useState } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api/client";
-import { ApiError } from "../api/errors";
-import { formatDate, formatDateTime, plural } from "../lib/format";
-import { useAsync, useDebounced } from "../lib/hooks";
-import { STATUS_ORDER, statusLabel } from "../lib/labels";
-import { Banner, EmptyState, ErrorState, Field, PageHeader, SkeletonList, StatusPill, TextInput } from "../ui/ui";
+import { api, type ReportKind, type ReportQuery } from "../api/client";
+import type { OutdatedReport, UpdateBrief, UpdatedClientsReport, UpdatesReport } from "../api/types";
+import { formatDate } from "../lib/format";
+import { useSubmit } from "../lib/hooks";
+import { Banner, Button, EmptyState, Field, PageHeader, Segmented, StatusPill, TextInput } from "../ui/ui";
+
+const REPORT_TIMEZONE = "Europe/Moscow";
+const COMPLETED_AT = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: REPORT_TIMEZONE,
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+function currentMonth() {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: REPORT_TIMEZONE, year: "numeric", month: "2-digit",
+  }).formatToParts(new Date());
+  const year = parts.find((part) => part.type === "year")!.value;
+  const month = parts.find((part) => part.type === "month")!.value;
+  const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+  return { date_from: `${year}-${month}-01`, date_to: `${year}-${month}-${lastDay}` };
+}
+
+function periodLabel(from?: string, to?: string) {
+  if (from && to) return `С ${formatDate(from)} по ${formatDate(to)}`;
+  if (from) return `С ${formatDate(from)}`;
+  if (to) return `По ${formatDate(to)}`;
+  return "За всё время";
+}
+
+const REPORTS: { value: ReportKind; label: string }[] = [
+  { value: "updates", label: "План и факт" },
+  { value: "updated-clients", label: "Обновлённые организации" },
+  { value: "outdated-clients", label: "Устаревшие базы" },
+];
 
 export function ReportsPage() {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [q, setQ] = useState("");
-  const debounced = useDebounced(q);
-  const rangeError = Boolean(from && to && from > to);
-  const state = useAsync(async () => {
-    if (from && to && from > to) {
-      throw new ApiError(0, "Дата начала позже даты окончания.", {});
-    }
-    const query = { date_from: from || undefined, date_to: to || undefined, q: debounced || undefined };
-    const [updated, summary, outdated] = await Promise.all([
-      api.reportUpdatedClients(query),
-      api.reportUpdates(query),
-      api.reportOutdated({ q: debounced || undefined }),
-    ]);
-    return { updated, summary, outdated };
-  }, [from, to, debounced]);
-
-  const total =
-    (state.data?.summary.planned_count ?? 0) +
-    (state.data?.summary.completed_count ?? 0) +
-    (state.data?.summary.cancelled_count ?? 0);
-
+  const [active, setActive] = useState<ReportKind>("updates");
   return (
     <>
-      <PageHeader
-        kicker="Руководителю"
-        title="Отчёты"
-        lede="Кого уже обновили, что ещё в плане и кто отстал от релиза. Период относится к обновлениям; список отстающих фильтруется только поиском."
-      />
-      <div className="toolbar">
-        <Field label="С">
-          <TextInput type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-        </Field>
-        <Field label="По">
-          <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-        </Field>
-        <Field label="Поиск">
-          <TextInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Организация" />
-        </Field>
+      <PageHeader kicker="Руководителю" title="Отчёты" />
+      <Segmented label="Отчёт" value={active} onChange={setActive} options={REPORTS} />
+      <div hidden={active !== "updates"}>
+        <ReportPanel kind="updates" period="custom" load={api.reportUpdates}>
+          {(report) => <PlanAndActual report={report} />}
+        </ReportPanel>
       </div>
-      {rangeError ? <Banner>Дата «с» позже даты «по».</Banner> : null}
-      {state.status === "loading" && !state.data ? <SkeletonList rows={4} /> : null}
-      {state.status === "error" && !rangeError ? (
-        <ErrorState message={state.error?.detail ?? "Не удалось собрать отчёт"} onRetry={state.reload} />
+      <div hidden={active !== "updated-clients"}>
+        <ReportPanel kind="updated-clients" period="month" load={api.reportUpdatedClients}>
+          {(report) => <UpdatedOrganizations report={report} />}
+        </ReportPanel>
+      </div>
+      <div hidden={active !== "outdated-clients"}>
+        <ReportPanel kind="outdated-clients" period="none" load={api.reportOutdated}>
+          {(report) => <OutdatedOrganizations report={report} />}
+        </ReportPanel>
+      </div>
+    </>
+  );
+}
+
+function ReportPanel<T>({ kind, period, load, children }: {
+  kind: ReportKind;
+  period: "custom" | "month" | "none";
+  load: (query: ReportQuery) => Promise<T>;
+  children: (report: T) => ReactNode;
+}) {
+  const [initialDates] = useState(currentMonth);
+  const [from, setFrom] = useState(initialDates.date_from);
+  const [to, setTo] = useState(initialDates.date_to);
+  const [search, setSearch] = useState("");
+  const [result, setResult] = useState<{ report: T; query: ReportQuery } | null>(null);
+  const generation = useSubmit();
+  const download = useSubmit();
+  const rangeError = period === "custom" && Boolean(from && to && from > to);
+  const title = REPORTS.find((tab) => tab.value === kind)?.label;
+  const month = period === "month" ? currentMonth() : undefined;
+
+  async function generate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (rangeError) return;
+    const dates = period === "month"
+      ? currentMonth()
+      : period === "custom" ? { date_from: from || undefined, date_to: to || undefined } : {};
+    const query = { ...dates, q: search.trim() || undefined };
+    download.setError(null);
+    await generation.run(async () => {
+      const report = await load(query);
+      setResult({ report, query });
+    });
+  }
+
+  async function exportExcel() {
+    if (!result) return;
+    const { query } = result;
+    await download.run(async () => {
+      const file = await api.reportExcel(kind, query);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${kind}${query.date_from ? `-${query.date_from}` : ""}${query.date_to ? `_${query.date_to}` : ""}.xlsx`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  return (
+    <section className="panel" aria-busy={generation.pending}>
+      <h2>{title}</h2>
+      {month ? <p className="lede">Текущий месяц (МСК) · {periodLabel(month.date_from, month.date_to)}</p> : null}
+      <form className="toolbar" onSubmit={generate}>
+        {period === "custom" ? (
+          <>
+            <Field label="С">
+              <TextInput type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+            </Field>
+            <Field label="По">
+              <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+            </Field>
+          </>
+        ) : null}
+        <Field label="Организация">
+          <TextInput value={search} maxLength={255} onChange={(event) => setSearch(event.target.value)} placeholder="Все организации" />
+        </Field>
+        <Button type="submit" disabled={generation.pending || download.pending || rangeError}>
+          {generation.pending ? "Формируем…" : "Сформировать отчёт"}
+        </Button>
+      </form>
+      {rangeError ? <Banner>Дата начала должна быть раньше даты окончания или совпадать с ней.</Banner> : null}
+      {generation.error ? <Banner>{generation.error.detail}</Banner> : null}
+      {result ? (
+        <div className="stack">
+          <div className="panel-head">
+            <p className="meta">
+              {period !== "none" ? periodLabel(result.query.date_from, result.query.date_to) : "На дату формирования"}
+              {result.query.q ? ` · Поиск «${result.query.q}»` : ""}
+            </p>
+            <Button tone="quiet" onClick={exportExcel} disabled={generation.pending || download.pending}>
+              {download.pending ? "Готовим файл…" : "Скачать Excel"}
+            </Button>
+          </div>
+          {download.error ? <Banner>{download.error.detail}</Banner> : null}
+          {children(result.report)}
+        </div>
       ) : null}
-      {state.data && !rangeError ? (
-        <>
-          <section className="metrics">
-            <div className="metric">
-              <span>В плане</span>
-              <b>{state.data.summary.planned_count}</b>
-              <small>запрошено, назначено, в работе</small>
-            </div>
-            <div className="metric">
-              <span>Выполнено</span>
-              <b>{state.data.summary.completed_count}</b>
-              <small>{plural(state.data.summary.completed_count, "работа", "работы", "работ")}</small>
-            </div>
-            <div className="metric">
-              <span>Отменено</span>
-              <b>{state.data.summary.cancelled_count}</b>
-              <small>снято с плана</small>
-            </div>
-            <div className="metric">
-              <span>Отстают</span>
-              <b>{state.data.outdated.total_clients}</b>
-              <small>
-                {state.data.outdated.total_configurations}{" "}
-                {plural(state.data.outdated.total_configurations, "база", "базы", "баз")}
-              </small>
-            </div>
-          </section>
-          <section className="panel">
-            <h2>План и факт</h2>
-            {total > 0 ? (
-              <div className="bar" aria-hidden="true">
-                <span className="bar-planned" style={{ width: `${(state.data.summary.planned_count / total) * 100}%` }} />
-                <span className="bar-done" style={{ width: `${(state.data.summary.completed_count / total) * 100}%` }} />
-                <span className="bar-cancel" style={{ width: `${(state.data.summary.cancelled_count / total) * 100}%` }} />
-              </div>
-            ) : null}
-            <p className="legend">
-              <span><i className="swatch-planned" />В плане</span>
-              <span><i className="swatch-done" />Выполнено</span>
-              <span><i className="swatch-cancel" />Отменено</span>
-            </p>
-            <div className="facts dense">
-              {STATUS_ORDER.map((status) => (
-                <div key={status}>
-                  <span>{statusLabel(status)}</span>
-                  <b>{state.data?.summary.by_status[status] ?? 0}</b>
-                </div>
-              ))}
-            </div>
-            <div className="split">
+    </section>
+  );
+}
+
+function PlanAndActual({ report }: { report: UpdatesReport }) {
+  return (
+    <>
+      <div className="split">
+        <div className="metric">
+          <span>Запланировано</span>
+          <b>{report.scheduled_count}</b>
+          <small>По назначенной дате</small>
+        </div>
+        <div className="metric">
+          <span>Выполнено</span>
+          <b>{report.completed_count}</b>
+          <small>По дате завершения</small>
+        </div>
+      </div>
+      <div className="split">
+        <UpdateList title="Запланированные работы" items={report.scheduled} />
+        <UpdateList title="Выполненные работы" items={report.completed} completed />
+      </div>
+    </>
+  );
+}
+
+function UpdateList({ title, items, completed = false }: { title: string; items: UpdateBrief[]; completed?: boolean }) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      {items.length === 0 ? <p className="meta">За период работ нет.</p> : (
+        <ul className="entries">
+          {items.map((item) => (
+            <li className="entry" key={item.id}>
               <div>
-                <h3>В плане</h3>
-                {state.data.summary.planned.length === 0 ? <p className="meta">Пусто.</p> : null}
-                <ul className="entries">
-                  {state.data.summary.planned.map((item) => (
-                    <li className="entry" key={item.id}>
-                      <div>
-                        <h3>
-                          <Link to={`/updates/${item.id}`}>{item.company_name}</Link>
-                        </h3>
-                        <p>
-                          {item.configuration_name}
-                          {item.slot_date ? ` · ${formatDate(item.slot_date)}` : ""}
-                        </p>
-                      </div>
-                      <StatusPill status={item.status} />
-                    </li>
-                  ))}
-                </ul>
+                <h3><Link to={`/updates/${item.id}`}>{item.company_name}</Link></h3>
+                <p>
+                  {item.configuration_name} · {
+                    completed && item.completed_at
+                      ? COMPLETED_AT.format(new Date(item.completed_at))
+                      : formatDate(item.slot_date)
+                  }
+                </p>
               </div>
-              <div>
-                <h3>Выполнено</h3>
-                {state.data.summary.completed.length === 0 ? <p className="meta">Пусто.</p> : null}
-                <ul className="entries">
-                  {state.data.summary.completed.map((item) => (
-                    <li className="entry" key={item.id}>
-                      <div>
-                        <h3>
-                          <Link to={`/updates/${item.id}`}>{item.company_name}</Link>
-                        </h3>
-                        <p>
-                          {item.configuration_name}
-                          {item.completed_at ? ` · ${formatDateTime(item.completed_at)}` : ""}
-                        </p>
-                      </div>
-                      <StatusPill status={item.status} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </section>
-          <section className="panel">
-            <h2>Кого уже обновили</h2>
-            <p className="lede">
-              {state.data.updated.total_clients}{" "}
-              {plural(state.data.updated.total_clients, "клиент", "клиента", "клиентов")},{" "}
-              {state.data.updated.total_updates}{" "}
-              {plural(state.data.updated.total_updates, "обновление", "обновления", "обновлений")}.
-            </p>
-            {state.data.updated.clients.length === 0 ? (
-              <EmptyState title="За период пусто" text="Завершённых обновлений с этими фильтрами нет." />
-            ) : (
-              state.data.updated.clients.map((client) => (
-                <article key={client.client_id}>
-                  <h3>
-                    <Link to={`/clients/${client.client_id}`}>{client.company_name}</Link>
-                  </h3>
-                  <ul className="entries">
-                    {client.updates.map((update) => (
-                      <li className="entry" key={update.scheduled_update_id}>
-                        <div>
-                          <h3>
-                            <Link to={`/updates/${update.scheduled_update_id}`}>{update.configuration_name}</Link>
-                          </h3>
-                          <p>
-                            {update.assigned_specialist_name || "Специалист не указан"}
-                            {update.completed_at ? ` · ${formatDateTime(update.completed_at)}` : ""}
-                          </p>
-                        </div>
-                        <p className="mono">
-                          {update.source_version ?? "—"} → {update.target_version ?? "—"}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))
-            )}
-          </section>
-          <section className="panel">
-            <h2>Кто отстал от релиза</h2>
-            {state.data.outdated.clients.length === 0 ? (
-              <EmptyState title="Отстающих нет" text="Все учтённые базы на текущем релизе." />
-            ) : (
-              state.data.outdated.clients.map((client) => (
-                <article key={client.client_id}>
-                  <h3>
-                    <Link to={`/clients/${client.client_id}`}>{client.company_name}</Link>
-                  </h3>
-                  <p className="meta">
-                    {client.email} · {client.phone}
+              <StatusPill status={item.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function UpdatedOrganizations({ report }: { report: UpdatedClientsReport }) {
+  if (report.clients.length === 0) {
+    return <EmptyState title="Завершённых обновлений нет" text="За выбранный месяц по этому фильтру ничего не найдено." />;
+  }
+  return (
+    <>
+      <p className="lede">Организаций {report.total_clients} · Выполнено обновлений {report.total_updates}</p>
+      {report.clients.map((client) => (
+        <article key={client.client_id}>
+          <h3><Link to={`/clients/${client.client_id}`}>{client.company_name}</Link></h3>
+          <ul className="entries">
+            {client.updates.map((update) => (
+              <li className="entry" key={update.scheduled_update_id}>
+                <div>
+                  <h3><Link to={`/updates/${update.scheduled_update_id}`}>{update.configuration_name}</Link></h3>
+                  <p>
+                    {update.completed_at ? COMPLETED_AT.format(new Date(update.completed_at)) : "Дата завершения не указана"}
+                    {update.assigned_specialist_name ? ` · ${update.assigned_specialist_name}` : ""}
                   </p>
-                  <ul className="entries">
-                    {client.configurations.map((row) => (
-                      <li className="entry" key={row.client_configuration_id}>
-                        <div>
-                          <h3>{row.configuration_name}</h3>
-                          <p>{row.infobase_name || "База не названа"}</p>
-                        </div>
-                        <p className="mono">
-                          {row.installed_version} → {row.current_version}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))
-            )}
-          </section>
-        </>
-      ) : null}
+                </div>
+                <p className="mono">{update.source_version ?? "—"} → {update.target_version ?? "—"}</p>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </>
+  );
+}
+
+function OutdatedOrganizations({ report }: { report: OutdatedReport }) {
+  if (report.clients.length === 0) {
+    return <EmptyState title="Устаревших баз нет" text="По этому фильтру ничего не найдено." />;
+  }
+  return (
+    <>
+      <p className="lede">Организаций {report.total_clients} · Устаревших баз {report.total_configurations}</p>
+      {report.clients.map((client) => (
+        <article key={client.client_id}>
+          <h3><Link to={`/clients/${client.client_id}`}>{client.company_name}</Link></h3>
+          <p className="meta">{client.email} · {client.phone}</p>
+          <ul className="entries">
+            {client.configurations.map((item) => (
+              <li className="entry" key={item.client_configuration_id}>
+                <div>
+                  <h3>{item.configuration_name}</h3>
+                  <p>{item.infobase_name || "База не названа"}</p>
+                </div>
+                <p className="mono">{item.installed_version} → {item.current_version}</p>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
     </>
   );
 }
