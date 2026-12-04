@@ -7,7 +7,7 @@ from io import BytesIO
 from xlsxwriter import Workbook
 
 from src.api.schemas import OutdatedReport, UpdatedClientsReport, UpdatesReport
-from src.services.reports import REPORT_TIMEZONE
+from src.services.common import REPORT_TIMEZONE
 
 Cell = str | int | date | datetime | None
 Column = tuple[str, int]
@@ -109,18 +109,21 @@ def _updated_clients(workbook: Workbook, report: UpdatedClientsReport, query: st
 
 
 def _outdated_clients(workbook: Workbook, report: OutdatedReport, query: str | None) -> None:
-    context = f"Организаций: {report.total_clients} · Баз: {report.total_configurations}"
+    historical = report.date_from is not None or report.date_to is not None
+    period = _period(report.date_from, report.date_to) if historical else "На дату формирования"
+    context = f"{period} · Организаций: {report.total_clients} · Баз: {report.total_configurations}"
     if query and query.strip():
-        context += f" · Организация содержит «{query.strip()}»"
+        context += f" · Поиск «{query.strip()}»"
     _add_sheet(
         workbook, "Устаревшие базы", context,
         (
             ("Организация", 35), ("Конфигурация", 34), ("Информационная база", 32),
-            ("Установлено", 16), ("Текущая версия", 18), ("Почта", 31), ("Телефон", 24),
+            ("Установлено", 16), ("Актуальная версия", 21), ("Почта", 31), ("Телефон", 24),
+            ("Дата проверки (МСК)", 23),
         ),
         (
             (client.company_name, item.configuration_name, item.infobase_name, item.installed_version,
-             item.current_version, client.email, client.phone)
+             item.current_version, client.email, client.phone, item.checked_at)
             for client in report.clients
             for item in client.configurations
         ),

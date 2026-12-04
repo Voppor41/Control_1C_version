@@ -216,6 +216,7 @@ export type OutdatedConfiguration = {
   installed_version: string;
   current_version_id: string;
   current_version: string;
+  checked_at: string | null;
 };
 
 export type OutdatedClient = {
@@ -227,6 +228,8 @@ export type OutdatedClient = {
 };
 
 export type OutdatedReport = {
+  date_from: string | null;
+  date_to: string | null;
   total_clients: number;
   total_configurations: number;
   clients: OutdatedClient[];

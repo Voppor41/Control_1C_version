@@ -1,6 +1,8 @@
 """Общие операции сессии, поиск по подстроке и проверка, что клиент видит только свою организацию."""
 
 import uuid
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from sqlalchemy import Select, func, select
@@ -8,6 +10,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.data.models import Account, ClientUser, Employee, Role, RoleCode
+
+REPORT_TIMEZONE = ZoneInfo("Europe/Moscow")
+
+
+def report_timestamp_bounds(column, date_from: date | None, date_to: date | None) -> list:
+    """Включить крайние календарные сутки по московскому времени."""
+    bounds = []
+    if date_from is not None:
+        bounds.append(column >= datetime.combine(date_from, time.min, tzinfo=REPORT_TIMEZONE))
+    if date_to is not None:
+        bounds.append(column <= datetime.combine(date_to, time.max, tzinfo=REPORT_TIMEZONE))
+    return bounds
 
 
 def like_pattern(value: str) -> str:

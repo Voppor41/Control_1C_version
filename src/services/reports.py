@@ -1,7 +1,6 @@
 """Отчёты руководителя: обновлённые клиенты, план против факта и устаревшие конфигурации."""
 
-from datetime import date, datetime, time
-from zoneinfo import ZoneInfo
+from datetime import date
 
 from sqlalchemy import and_, case, cast, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,27 +22,10 @@ from src.data.models import (
     UpdateSlot,
     UpdateStatus,
 )
-from src.services.common import like_pattern
+from src.services.common import REPORT_TIMEZONE, like_pattern, report_timestamp_bounds
 
 # Ещё не сделано и не отменено. in_progress тоже «в плане»: работа начата, но отчёт факта — только completed.
 PLANNED = (UpdateStatus.REQUESTED, UpdateStatus.SCHEDULED, UpdateStatus.IN_PROGRESS)
-REPORT_TIMEZONE = ZoneInfo("Europe/Moscow")
-
-
-def _completed_bounds(date_from: date | None, date_to: date | None) -> list:
-    """Границы календарных суток по московскому времени."""
-    conds = []
-    if date_from is not None:
-        conds.append(
-            ScheduledUpdate.completed_at
-            >= datetime.combine(date_from, time.min, tzinfo=REPORT_TIMEZONE)
-        )
-    if date_to is not None:
-        conds.append(
-            ScheduledUpdate.completed_at
-            <= datetime.combine(date_to, time.max, tzinfo=REPORT_TIMEZONE)
-        )
-    return conds
 
 
 def _date_range(column, date_from: date | None, date_to: date | None):
@@ -76,8 +58,7 @@ async def updated_clients_report(
         )
         .order_by(ScheduledUpdate.completed_at.desc())
     )
-    for cond in _completed_bounds(date_from, date_to):
-        stmt = stmt.where(cond)
+    stmt = stmt.where(*report_timestamp_bounds(ScheduledUpdate.completed_at, date_from, date_to))
     if q and q.strip():
         stmt = stmt.where(Client.company_name.ilike(like_pattern(q.strip()), escape="\\"))
     rows = list((await session.scalars(stmt)).unique().all())

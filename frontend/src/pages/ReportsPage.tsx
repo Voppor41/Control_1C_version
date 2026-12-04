@@ -7,7 +7,7 @@ import { useSubmit } from "../lib/hooks";
 import { Banner, Button, EmptyState, Field, PageHeader, Segmented, StatusPill, TextInput } from "../ui/ui";
 
 const REPORT_TIMEZONE = "Europe/Moscow";
-const COMPLETED_AT = new Intl.DateTimeFormat("ru-RU", {
+const REPORT_DATE_TIME = new Intl.DateTimeFormat("ru-RU", {
   timeZone: REPORT_TIMEZONE,
   dateStyle: "short",
   timeStyle: "short",
@@ -43,17 +43,17 @@ export function ReportsPage() {
       <PageHeader kicker="Руководителю" title="Отчёты" />
       <Segmented label="Отчёт" value={active} onChange={setActive} options={REPORTS} />
       <div hidden={active !== "updates"}>
-        <ReportPanel kind="updates" period="custom" load={api.reportUpdates}>
+        <ReportPanel kind="updates" load={api.reportUpdates}>
           {(report) => <PlanAndActual report={report} />}
         </ReportPanel>
       </div>
       <div hidden={active !== "updated-clients"}>
-        <ReportPanel kind="updated-clients" period="month" load={api.reportUpdatedClients}>
+        <ReportPanel kind="updated-clients" load={api.reportUpdatedClients}>
           {(report) => <UpdatedOrganizations report={report} />}
         </ReportPanel>
       </div>
       <div hidden={active !== "outdated-clients"}>
-        <ReportPanel kind="outdated-clients" period="none" load={api.reportOutdated}>
+        <ReportPanel kind="outdated-clients" load={api.reportOutdated}>
           {(report) => <OutdatedOrganizations report={report} />}
         </ReportPanel>
       </div>
@@ -61,30 +61,26 @@ export function ReportsPage() {
   );
 }
 
-function ReportPanel<T>({ kind, period, load, children }: {
+function ReportPanel<T>({ kind, load, children }: {
   kind: ReportKind;
-  period: "custom" | "month" | "none";
   load: (query: ReportQuery) => Promise<T>;
   children: (report: T) => ReactNode;
 }) {
   const [initialDates] = useState(currentMonth);
-  const [from, setFrom] = useState(initialDates.date_from);
-  const [to, setTo] = useState(initialDates.date_to);
+  const isOutdated = kind === "outdated-clients";
+  const [from, setFrom] = useState(isOutdated ? "" : initialDates.date_from);
+  const [to, setTo] = useState(isOutdated ? "" : initialDates.date_to);
   const [search, setSearch] = useState("");
   const [result, setResult] = useState<{ report: T; query: ReportQuery } | null>(null);
   const generation = useSubmit();
   const download = useSubmit();
-  const rangeError = period === "custom" && Boolean(from && to && from > to);
+  const rangeError = Boolean(from && to && from > to);
   const title = REPORTS.find((tab) => tab.value === kind)?.label;
-  const month = period === "month" ? currentMonth() : undefined;
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (rangeError) return;
-    const dates = period === "month"
-      ? currentMonth()
-      : period === "custom" ? { date_from: from || undefined, date_to: to || undefined } : {};
-    const query = { ...dates, q: search.trim() || undefined };
+    const query = { date_from: from || undefined, date_to: to || undefined, q: search.trim() || undefined };
     download.setError(null);
     await generation.run(async () => {
       const report = await load(query);
@@ -109,18 +105,16 @@ function ReportPanel<T>({ kind, period, load, children }: {
   return (
     <section className="panel" aria-busy={generation.pending}>
       <h2>{title}</h2>
-      {month ? <p className="lede">Текущий месяц (МСК) · {periodLabel(month.date_from, month.date_to)}</p> : null}
+      {isOutdated ? (
+        <p className="lede">За период выводятся базы, которые проверки отметили как устаревшие. Пустые даты покажут текущее состояние.</p>
+      ) : null}
       <form className="toolbar" onSubmit={generate}>
-        {period === "custom" ? (
-          <>
-            <Field label="С">
-              <TextInput type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-            </Field>
-            <Field label="По">
-              <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-            </Field>
-          </>
-        ) : null}
+        <Field label="С">
+          <TextInput type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+        </Field>
+        <Field label="По">
+          <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+        </Field>
         <Field label="Организация">
           <TextInput value={search} maxLength={255} onChange={(event) => setSearch(event.target.value)} placeholder="Все организации" />
         </Field>
@@ -134,7 +128,9 @@ function ReportPanel<T>({ kind, period, load, children }: {
         <div className="stack">
           <div className="panel-head">
             <p className="meta">
-              {period !== "none" ? periodLabel(result.query.date_from, result.query.date_to) : "На дату формирования"}
+              {isOutdated && !result.query.date_from && !result.query.date_to
+                ? "На дату формирования"
+                : periodLabel(result.query.date_from, result.query.date_to)}
               {result.query.q ? ` · Поиск «${result.query.q}»` : ""}
             </p>
             <Button tone="quiet" onClick={exportExcel} disabled={generation.pending || download.pending}>
@@ -185,7 +181,7 @@ function UpdateList({ title, items, completed = false }: { title: string; items:
                 <p>
                   {item.configuration_name} · {
                     completed && item.completed_at
-                      ? COMPLETED_AT.format(new Date(item.completed_at))
+                      ? REPORT_DATE_TIME.format(new Date(item.completed_at))
                       : formatDate(item.slot_date)
                   }
                 </p>
@@ -201,7 +197,7 @@ function UpdateList({ title, items, completed = false }: { title: string; items:
 
 function UpdatedOrganizations({ report }: { report: UpdatedClientsReport }) {
   if (report.clients.length === 0) {
-    return <EmptyState title="Завершённых обновлений нет" text="За выбранный месяц по этому фильтру ничего не найдено." />;
+    return <EmptyState title="Завершённых обновлений нет" text="По выбранным фильтрам ничего не найдено." />;
   }
   return (
     <>
@@ -215,7 +211,7 @@ function UpdatedOrganizations({ report }: { report: UpdatedClientsReport }) {
                 <div>
                   <h3><Link to={`/updates/${update.scheduled_update_id}`}>{update.configuration_name}</Link></h3>
                   <p>
-                    {update.completed_at ? COMPLETED_AT.format(new Date(update.completed_at)) : "Дата завершения не указана"}
+                    {update.completed_at ? REPORT_DATE_TIME.format(new Date(update.completed_at)) : "Дата завершения не указана"}
                     {update.assigned_specialist_name ? ` · ${update.assigned_specialist_name}` : ""}
                   </p>
                 </div>
@@ -245,7 +241,10 @@ function OutdatedOrganizations({ report }: { report: OutdatedReport }) {
               <li className="entry" key={item.client_configuration_id}>
                 <div>
                   <h3>{item.configuration_name}</h3>
-                  <p>{item.infobase_name || "База не названа"}</p>
+                  <p>
+                    {item.infobase_name || "База не названа"}
+                    {item.checked_at ? ` · Проверено ${REPORT_DATE_TIME.format(new Date(item.checked_at))} МСК` : ""}
+                  </p>
                 </div>
                 <p className="mono">{item.installed_version} → {item.current_version}</p>
               </li>

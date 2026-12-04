@@ -254,7 +254,7 @@ export const api = {
     request<UpdatedClientsReport>(withQuery("/api/reports/updated-clients", query)),
   reportUpdates: (query: ReportQuery = {}) =>
     request<UpdatesReport>(withQuery("/api/reports/updates", query)),
-  reportOutdated: (query: { q?: string; client_id?: string } = {}) =>
+  reportOutdated: (query: ReportQuery & { client_id?: string } = {}) =>
     request<OutdatedReport>(withQuery("/api/reports/outdated-clients", query)),
   reportExcel: (report: ReportKind, query: ReportQuery) =>
     request(withQuery(`/api/reports/${report}`, { ...query, format: "xlsx" }), { binary: true }),

@@ -440,10 +440,27 @@ def main() -> None:
     gone = request("GET", "/api/reports/outdated-clients?" + urlencode({"q": company}), manager)
     if gone["total_clients"] != 0:
         raise SmokeError(gone)
+    original_check = run["created"][0]
+    check_day = datetime.fromisoformat(original_check["checked_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
+    check_filter = urlencode({"q": company, "date_from": check_day, "date_to": check_day})
+    historical_path = f"/api/reports/outdated-clients?{check_filter}"
+    historical = request("GET", historical_path, manager)
+    if historical["total_configurations"] != 1:
+        raise SmokeError(historical)
+    snapshot = historical["clients"][0]["configurations"][0]
+    if snapshot["checked_at"] != original_check["checked_at"] or snapshot["installed_version"] != "1.0.0":
+        raise SmokeError(snapshot)
+    earlier = urlencode({"q": company, "date_to": check_day - timedelta(days=1)})
+    for kind in ("updated-clients", "outdated-clients"):
+        previous = request("GET", f"/api/reports/{kind}?{earlier}", manager)
+        if previous["total_clients"] != 0:
+            raise SmokeError(previous)
+        request("GET", f"/api/reports/{kind}?date_from=2025-02-01&date_to=2025-01-01", manager, expected=422)
     ok("5.2 completed vs planned, and the head's outdated list")
     check_excel(slot_path, manager, {"B6": "1", "B7": "0"}, company)
     check_excel(updated_path, manager, {"B6": "1"}, company)
     check_excel("/api/reports/outdated-clients?" + urlencode({"q": "Ромашка"}), manager, {}, "Ромашка")
+    check_excel(historical_path, manager, {}, f"Период с {check_day:%d.%m.%Y} по {check_day:%d.%m.%Y}")
     request("GET", "/api/reports/updates?format=xlsx", client, expected=403)
     ok("5.3 Excel exports and permissions")
 

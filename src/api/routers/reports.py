@@ -75,12 +75,15 @@ async def updates(
 async def outdated_clients(
     _actor: ReportUser,
     session: Db,
+    date_from: date | None = None,
+    date_to: date | None = None,
     q: str | None = Query(default=None, max_length=255),
     client_id: UUID | None = None,
     export_format: ReportFormat = "json",
 ) -> OutdatedReport | Response:
-    """Кому ещё нужно обновление. Тот же расчёт, что у специалиста, но для руководителя."""
+    """Текущее отставание или отставание, зафиксированное проверками за период."""
+    _validate_period(date_from, date_to)
     if client_id is not None:
         await get_client(session, client_id)
-    report = await outdated_report(session, q=q, client_id=client_id)
+    report = await outdated_report(session, q=q, client_id=client_id, date_from=date_from, date_to=date_to)
     return await _xlsx(report, "outdated-clients", q) if export_format == "xlsx" else report

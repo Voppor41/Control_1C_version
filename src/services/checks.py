@@ -1,9 +1,10 @@
 """Сравнение установленной версии с актуальной и список клиентов, которым нужно обновление."""
 
+from datetime import date
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, null, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -17,7 +18,7 @@ from src.data.models import (
     VersionCheck,
 )
 from src.services.catalog import get_current_version, installation_options
-from src.services.common import flush_session, like_pattern
+from src.services.common import flush_session, like_pattern, report_timestamp_bounds
 
 
 async def run_version_checks(
@@ -109,31 +110,55 @@ async def outdated_report(
     *,
     q: str | None = None,
     client_id: UUID | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> OutdatedReport:
-    """Живое сравнение, не архив проверок: установленный id релиза не равен актуальному.
-
-    Параметры:
-        q: подстрока названия клиента, конфигурации или базы.
-        client_id: один клиент.
-    """
+    """Без дат — живое сравнение; за период — последнее отставание, зафиксированное проверкой."""
     current_version = aliased(ConfigurationVersion)
     installed_version = aliased(ConfigurationVersion)
     stmt = (
         select(Client, ClientConfiguration, Configuration, installed_version, current_version)
         .join(ClientConfiguration, ClientConfiguration.client_id == Client.id)
         .join(Configuration, Configuration.id == ClientConfiguration.configuration_id)
-        .join(installed_version, installed_version.id == ClientConfiguration.installed_version_id)
-        .join(
-            current_version,
-            and_(
-                current_version.configuration_id == ClientConfiguration.configuration_id,
-                current_version.is_current.is_(True),
-            ),
-        )
-        # Живой список «кому пора»: установленный релиз не тот, что помечен актуальным.
-        .where(ClientConfiguration.installed_version_id != current_version.id)
         .order_by(Client.company_name, Configuration.name)
     )
+    if date_from is not None or date_to is not None:
+        checks = (
+            select(
+                VersionCheck.client_configuration_id,
+                VersionCheck.installed_version_id,
+                VersionCheck.actual_version_id,
+                VersionCheck.checked_at,
+                func.row_number().over(
+                    partition_by=VersionCheck.client_configuration_id,
+                    order_by=(VersionCheck.checked_at.desc(), VersionCheck.id.desc()),
+                ).label("position"),
+            )
+            .where(
+                VersionCheck.is_outdated.is_(True),
+                *report_timestamp_bounds(VersionCheck.checked_at, date_from, date_to),
+            )
+            .subquery()
+        )
+        stmt = (
+            stmt.add_columns(checks.c.checked_at)
+            .join(checks, and_(checks.c.client_configuration_id == ClientConfiguration.id, checks.c.position == 1))
+            .join(installed_version, installed_version.id == checks.c.installed_version_id)
+            .join(current_version, current_version.id == checks.c.actual_version_id)
+        )
+    else:
+        stmt = (
+            stmt.add_columns(null())
+            .join(installed_version, installed_version.id == ClientConfiguration.installed_version_id)
+            .join(
+                current_version,
+                and_(
+                    current_version.configuration_id == ClientConfiguration.configuration_id,
+                    current_version.is_current.is_(True),
+                ),
+            )
+            .where(ClientConfiguration.installed_version_id != current_version.id)
+        )
     if client_id is not None:
         stmt = stmt.where(Client.id == client_id)
     if q and q.strip():
@@ -148,7 +173,7 @@ async def outdated_report(
     rows = (await session.execute(stmt)).all()
     grouped: dict[UUID, OutdatedClient] = {}
     total_configurations = 0
-    for client, installation, configuration, installed_row, current_row in rows:
+    for client, installation, configuration, installed_row, current_row, checked_at in rows:
         bucket = grouped.get(client.id)
         if bucket is None:
             bucket = OutdatedClient(
@@ -169,10 +194,13 @@ async def outdated_report(
                 installed_version=installed_row.version,
                 current_version_id=current_row.id,
                 current_version=current_row.version,
+                checked_at=checked_at,
             )
         )
         total_configurations += 1
     return OutdatedReport(
+        date_from=date_from,
+        date_to=date_to,
         total_clients=len(grouped),
         total_configurations=total_configurations,
         clients=list(grouped.values()),

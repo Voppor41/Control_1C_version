@@ -344,6 +344,7 @@ class OutdatedConfiguration(BaseModel):
     installed_version: str
     current_version_id: UUID
     current_version: str
+    checked_at: datetime | None = None
 
 
 class OutdatedClient(BaseModel):
@@ -360,6 +361,8 @@ class OutdatedReport(BaseModel):
     total_clients: int
     total_configurations: int
     clients: list[OutdatedClient]
+    date_from: date | None = None
+    date_to: date | None = None
 
 
 class NotificationRead(BaseModel):
