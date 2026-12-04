@@ -39,9 +39,7 @@ export function InstallationsPage() {
     <>
       <PageHeader
         title={isClient ? "Мои базы" : "Базы 1С"}
-        lede={isClient
-          ? "Сравните версии и выберите базу для записи на обновление."
-          : "Сравните установленные версии с текущими релизами."}
+        lede="Сравните установленные версии с текущими релизами."
       />
       <div className="toolbar">
         <Field label="Поиск">

@@ -20,7 +20,7 @@ export function InstallationCard({
   onChanged: () => void;
   showClient?: boolean;
 }) {
-  const { canWrite, canBook, isClient } = useAccess();
+  const { canWrite, isClient } = useAccess();
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
@@ -93,13 +93,11 @@ export function InstallationCard({
         outdated={item.is_outdated}
       />
       <div className="entry-actions">
-        {canBook ? (
-          <Link className="btn btn-quiet btn-sm" to={`/updates?installation=${item.id}`}>
-            {isClient ? "Записаться на обновление" : "Записать"}
-          </Link>
-        ) : null}
         {canWrite ? (
           <>
+            <Link className="btn btn-quiet btn-sm" to={`/updates?installation=${item.id}`}>
+              Записать
+            </Link>
             <Button size="sm" tone="quiet" onClick={runCheck} disabled={busy}>
               Проверить
             </Button>

@@ -289,24 +289,43 @@ def main() -> None:
     dates = request(
         "GET",
         "/api/update-slots/dates?" + urlencode({"date_from": slot_day.isoformat(), "date_to": slot_day.isoformat()}),
-        portal_token,
+        specialist,
     )
     if not any(item["slot_date"] == slot_day.isoformat() for item in dates):
         raise SmokeError(dates)
     ok("4.1 available dates")
 
-    booked = request(
+    for path in ("/api/update-slots", "/api/update-slots/dates", f"/api/update-slots/{slot['id']}", "/api/scheduled-updates"):
+        request("GET", path, portal_token, expected=403)
+    for body in ({"client_configuration_id": installation["id"]}, {
+        "client_configuration_id": installation["id"], "slot_id": slot["id"],
+    }):
+        request("POST", "/api/scheduled-updates", portal_token, body, expected=403)
+    pending = request(
         "POST",
         "/api/scheduled-updates",
-        portal_token,
-        {"client_configuration_id": installation["id"], "slot_id": slot["id"], "comment": "smoke"},
+        specialist,
+        {"client_configuration_id": installation["id"], "comment": "smoke"},
         expected=201,
     )
+    if pending["status"] != "requested" or pending["slot_id"] is not None:
+        raise SmokeError(pending)
+    update_path = f"/api/scheduled-updates/{pending['id']}"
+    request("GET", update_path, portal_token, expected=403)
+    request("PATCH", update_path, portal_token, {"slot_id": slot["id"]}, expected=403)
+    booked = request("PATCH", update_path, specialist, {"slot_id": slot["id"]})
     if booked["status"] != "scheduled" or booked["slot_date"] != slot_day.isoformat():
         raise SmokeError(booked)
     if not booked["status_history"]:
         raise SmokeError(booked)
-    ok("4.2 client picked a date")
+    inbox = request("GET", "/api/notifications?type=update_scheduled", portal_token)
+    if not any(
+        note["scheduled_update_id"] == booked["id"]
+        and f"{slot_day:%d.%m.%Y} {start:%H:%M}–{end:%H:%M}" in note["message"]
+        for note in inbox["items"]
+    ):
+        raise SmokeError(inbox)
+    ok("4.2 specialist assigns the date and client sees it in a notification")
 
     planned = request(
         "GET",

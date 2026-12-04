@@ -21,7 +21,7 @@ from src.data.models import (
 )
 from src.services.accounts import author_ids
 from src.services.catalog import get_current_version, get_installation
-from src.services.common import actor_role, ensure_client_scope, flush_session
+from src.services.common import actor_role, flush_session
 from src.services.notifications import notify_client_users
 
 # Пока заявка в одном из этих статусов, вторую на ту же установку не создаём.
@@ -85,20 +85,6 @@ async def get_scheduled_update(
     if row is None:
         raise HTTPException(status_code=404, detail="Scheduled update not found")
     return row
-
-
-def ensure_can_view(user: Account, row: ScheduledUpdate) -> None:
-    """Клиент видит только заявки своей организации."""
-    ensure_client_scope(user, row.client_id)
-
-
-def ensure_can_book(user: Account, installation: ClientConfiguration) -> None:
-    """Дату выбирает клиент для себя или специалист/администратор. Руководитель только смотрит."""
-    if actor_role(user) == RoleCode.CLIENT:
-        ensure_client_scope(user, installation.client_id)
-        return
-    if actor_role(user) not in WRITERS:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
 
 
 async def booked_count(
@@ -190,7 +176,7 @@ async def _notify_status(
         slot = update.slot
         title = "Обновление запланировано"
         message = (
-            f"Обновление «{config_name}» запланировано на {slot.slot_date.isoformat()} "
+            f"Обновление «{config_name}» запланировано на {slot.slot_date:%d.%m.%Y} "
             f"{slot.start_time.strftime('%H:%M')}–{slot.end_time.strftime('%H:%M')}."
         )
     elif kind == NotificationType.UPDATE_COMPLETED:
@@ -223,12 +209,13 @@ async def create_scheduled_update(
     slot_id: UUID | None,
     comment: str | None,
 ) -> ScheduledUpdate:
-    """Новая заявка. Со слотом статус сразу scheduled, без слота — requested.
+    """Новая заявка. Сотрудник может сразу назначить дату, указав слот.
 
     Вторую открытую заявку на ту же установку не создаёт.
     """
+    if actor_role(actor) not in WRITERS:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
     installation = await get_installation(session, client_configuration_id)
-    ensure_can_book(actor, installation)
     open_update = await session.scalar(
         select(ScheduledUpdate.id).where(
             ScheduledUpdate.client_configuration_id == installation.id,
@@ -255,7 +242,7 @@ async def create_scheduled_update(
         assigned_id = slot.specialist_id
     elif installation.client.responsible_employee_id is not None:
         assigned_id = installation.client.responsible_employee_id
-    elif actor_role(actor) in WRITERS:
+    else:
         assigned_id = actor.id
 
     status = UpdateStatus.SCHEDULED if slot is not None else UpdateStatus.REQUESTED
@@ -298,13 +285,9 @@ async def assign_slot(
     slot_id: UUID,
     comment: str | None = None,
 ) -> None:
-    """Клиент или сотрудник выбирает дату, пока заявка в requested или scheduled."""
-    ensure_can_book(actor, update.client_configuration)
-    if actor_role(actor) == RoleCode.CLIENT and update.status not in (
-        UpdateStatus.REQUESTED,
-        UpdateStatus.SCHEDULED,
-    ):
-        raise HTTPException(status_code=409, detail="The date can no longer be changed")
+    """Администратор или специалист назначает дату для requested или scheduled."""
+    if actor_role(actor) not in WRITERS:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
     if update.status not in (UpdateStatus.REQUESTED, UpdateStatus.SCHEDULED):
         raise HTTPException(
             status_code=409,

@@ -55,7 +55,7 @@ export function NotificationsPage() {
         title="Уведомления"
         lede={
           isClient
-            ? "Сообщения сопровождения о нужных и назначенных обновлениях."
+            ? "Дата и время обновления указаны в уведомлении от сопровождения."
             : "Рассылка клиенту. Пустой текст при выбранной базе Верконт заполнит сам."
         }
         actions={
@@ -92,7 +92,7 @@ export function NotificationsPage() {
           hasData={Boolean(list.data)}
           onRetry={list.reload}
           isEmpty={list.data?.items.length === 0}
-          empty={<EmptyState title="Писем нет" text="Когда сопровождение напишет о релизе, сообщение появится здесь." />}
+          empty={<EmptyState title="Писем нет" text="Когда специалист назначит дату обновления, уведомление появится здесь." />}
         >
           <p className="meta" style={{ marginBottom: 8 }}>
             Непрочитанных: {list.data?.unread ?? 0}
@@ -111,7 +111,7 @@ export function NotificationsPage() {
                 </div>
                 <span className={note.is_read ? "pill muted" : "pill warn"}>{note.is_read ? "Прочитано" : noteLabel(note.type)}</span>
                 <div className="entry-actions">
-                  {note.scheduled_update_id ? (
+                  {!isClient && note.scheduled_update_id ? (
                     <Link className="btn btn-quiet btn-sm" to={`/updates/${note.scheduled_update_id}`}>
                       Обновление
                     </Link>

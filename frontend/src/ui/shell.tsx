@@ -40,7 +40,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: "Сопровождение",
     items: [
-      { to: "/updates", label: "Обновления", icon: "refresh", roles: ["admin", "specialist", "manager", "client"] },
+      { to: "/updates", label: "Обновления", icon: "refresh", roles: ["admin", "specialist", "manager"] },
       { to: "/slots", label: "Расписание записи", icon: "calendar", roles: ["admin", "specialist", "manager"] },
       { to: "/notifications", label: "Уведомления", icon: "bell", roles: ["admin", "specialist", "manager", "client"] },
     ],

@@ -87,7 +87,6 @@ export function useAccess() {
     canWrite: role === "admin" || role === "specialist",
     canAdmin: role === "admin",
     canReport: role === "admin" || role === "manager",
-    canBook: role === "admin" || role === "specialist" || role === "client",
     isStaff: role === "admin" || role === "specialist" || role === "manager",
   };
 }

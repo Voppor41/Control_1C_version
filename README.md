@@ -46,7 +46,7 @@ curl -sS "$API/api/configurations?q=Бухгалтерия" -H "Authorization: B
 #   -H 'Content-Type: application/json' -d '{"client_configuration_id":"<id>"}'
 curl -sS "$API/api/version-checks/outdated?q=Ромашка" -H "Authorization: Bearer $SPEC"
 curl -sS "$API/api/notifications" -H "Authorization: Bearer $CLIENT"
-curl -sS "$API/api/update-slots/dates" -H "Authorization: Bearer $CLIENT"
+curl -sS "$API/api/update-slots/dates" -H "Authorization: Bearer $SPEC"
 curl -sS "$API/api/scheduled-updates?status=scheduled" -H "Authorization: Bearer $SPEC"
 curl -sS "$API/api/reports/updated-clients" -H "Authorization: Bearer $MANAGER"
 curl -sS "$API/api/reports/updates" -H "Authorization: Bearer $MANAGER"
@@ -154,7 +154,8 @@ A client user must be linked to a company (`client_id`). Create the company firs
 | 3.1–3.2 Tell the client | `POST /api/notifications` (one row per active portal user) |
 | 3.3 Client reads the notice | `GET /api/notifications`, `POST /api/notifications/{id}/read` |
 | 4.1 Available dates | `POST /api/update-slots`, `GET /api/update-slots/dates` |
-| 4.2 Client picks a date | `POST /api/scheduled-updates` with `slot_id` |
+| 4.2 Administrator or specialist assigns a date | `POST /api/scheduled-updates` or `PATCH /api/scheduled-updates/{id}` with `slot_id` |
+| 4.2 Client sees the assigned date and time | `GET /api/notifications?type=update_scheduled` |
 | 4.3 Staff list | `GET /api/scheduled-updates` |
 | 4.4 View and change status | `GET /api/scheduled-updates/{id}`, `PATCH /api/scheduled-updates/{id}/status` |
 | 5.1 Clients whose configurations were updated | `GET /api/reports/updated-clients` |

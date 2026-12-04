@@ -488,7 +488,7 @@ class ScheduledUpdateDetail(ScheduledUpdateRead):
 
 
 class ScheduledUpdateCreate(BaseModel):
-    """Новая заявка. Со slot_id она сразу запланирована."""
+    """Новая заявка. Администратор или специалист может указать slot_id для назначения даты."""
     model_config = ConfigDict(extra="forbid")
 
     client_configuration_id: UUID

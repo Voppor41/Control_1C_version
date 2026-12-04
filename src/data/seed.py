@@ -487,7 +487,7 @@ async def seed_demo_data(session: AsyncSession) -> None:
                 message=(
                     "Конфигурация «Бухгалтерия предприятия» (romashka_bp): "
                     "установлена версия 3.0.150, актуальная 3.0.175. "
-                    "Выберите дату обновления."
+                    "Когда специалист назначит дату, вы получите уведомление."
                 ),
                 is_read=False,
                 recipient_id=portal.id,

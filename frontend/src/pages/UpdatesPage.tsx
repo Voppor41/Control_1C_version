@@ -27,13 +27,13 @@ import {
 const LIMIT = 20;
 
 export function UpdatesPage() {
-  const { canBook, isClient } = useAccess();
+  const { canWrite } = useAccess();
   const [params] = useSearchParams();
   const [q, setQ] = useState("");
   const debounced = useDebounced(q);
   const [status, setStatus] = useState<UpdateStatus | "">("");
   const [offset, setOffset] = useState(0);
-  const [creating, setCreating] = useState(Boolean(params.get("installation")) || isClient);
+  const [creating, setCreating] = useState(Boolean(params.get("installation")));
   const filterKey = `${debounced}|${status}`;
   const [seen, setSeen] = useState(filterKey);
   if (seen !== filterKey) {
@@ -55,29 +55,17 @@ export function UpdatesPage() {
     <>
       <PageHeader
         title="Обновления"
-        lede={
-          isClient
-            ? "Выберите базу и свободное время. Статус заявки появится в списке ниже."
-            : "Заявки клиентов, назначенные даты и статусы работ."
-        }
+        lede="Заявки, назначенные даты и статусы работ."
         actions={
-          canBook && !isClient ? (
+          canWrite ? (
             <Button onClick={() => setCreating(true)}>Запросить обновление</Button>
           ) : null
         }
       />
-      {isClient && canBook ? (
-        <section className="panel">
-          <h2>Запись на обновление</h2>
-          <RequestForm preset={params.get("installation")} onCreated={list.reload} />
-        </section>
-      ) : null}
       <div className="toolbar">
-        {!isClient ? (
-          <Field label="Поиск">
-            <TextInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Организация" />
-          </Field>
-        ) : null}
+        <Field label="Поиск">
+          <TextInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Организация" />
+        </Field>
         <Segmented
           label="Статус"
           value={status || "all"}
@@ -95,7 +83,7 @@ export function UpdatesPage() {
           hasData={Boolean(list.data)}
           onRetry={list.reload}
           isEmpty={list.data?.items.length === 0}
-          empty={<EmptyState title="Обновлений нет" text="Запрос появится, когда клиент или специалист выберет базу." />}
+          empty={<EmptyState title="Обновлений нет" text="Чтобы назначить обновление, выберите базу и дату." />}
         >
           <ul className="entries">
             {list.data?.items.map((item) => (
@@ -119,7 +107,7 @@ export function UpdatesPage() {
           <Pager total={list.data?.total ?? 0} limit={LIMIT} offset={offset} onOffset={setOffset} />
         </LoadBlock>
       </section>
-      {creating && !isClient ? (
+      {creating && canWrite ? (
         <Modal title="Запросить обновление" onClose={() => setCreating(false)} wide>
           <RequestForm
             preset={params.get("installation")}
@@ -134,10 +122,9 @@ export function UpdatesPage() {
   );
 }
 
-export function RequestForm({ preset, onCreated }: { preset?: string | null; onCreated: () => void }) {
+function RequestForm({ preset, onCreated }: { preset?: string | null; onCreated: () => void }) {
   const toast = useToast();
   const submit = useSubmit();
-  const { isClient } = useAccess();
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 250);
   const installations = useAsync(
@@ -176,7 +163,7 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
         <TextInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={isClient ? "Конфигурация или название базы" : "Клиент, конфигурация или название базы"}
+          placeholder="Клиент, конфигурация или название базы"
         />
       </Field>
       <Field label="База" error={submit.error?.fieldErrors.client_configuration_id}>
@@ -186,7 +173,6 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
             <InstallationChoice
               key={item.id}
               item={item}
-              showCompany={!isClient}
               active={installationId === item.id}
               onClick={() => setInstallationId(item.id)}
             />
@@ -203,7 +189,7 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
       </Field>
       <div className="form-actions">
         <Button type="submit" disabled={submit.pending || (Boolean(day) && !slotId)}>
-          {submit.pending ? "Отправляем…" : slotId ? "Записаться" : day ? "Выберите окно" : "Запросить без даты"}
+          {submit.pending ? "Сохраняем…" : slotId ? "Назначить обновление" : day ? "Выберите окно" : "Создать заявку"}
         </Button>
       </div>
     </form>
@@ -212,12 +198,10 @@ export function RequestForm({ preset, onCreated }: { preset?: string | null; onC
 
 function InstallationChoice({
   item,
-  showCompany,
   active,
   onClick,
 }: {
   item: ClientConfigurationRead;
-  showCompany: boolean;
   active: boolean;
   onClick: () => void;
 }) {
@@ -225,7 +209,7 @@ function InstallationChoice({
     <button type="button" className={active ? "choice is-on" : "choice"} aria-pressed={active} onClick={onClick}>
       <b>{item.configuration_name}</b>
       <small>
-        {showCompany ? `${item.company_name} · ` : ""}
+        {item.company_name} ·{" "}
         {item.infobase_name ? `${item.infobase_name} · ` : ""}
         {item.installed_version}
         {item.current_version ? ` → ${item.current_version}` : ""}

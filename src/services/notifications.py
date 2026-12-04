@@ -112,7 +112,7 @@ async def create_update_notification(
         resolved_message = message or (
             f"Конфигурация «{installation.configuration.name}» ({infobase}): "
             f"установлена версия {installation.installed_version.version}, актуальная {current_label}. "
-            "Выберите дату обновления."
+            "Когда специалист назначит дату, вы получите уведомление."
         )
     else:
         resolved_title = title or "Необходимо обновление конфигурации"

@@ -35,7 +35,6 @@ type HomeData =
       installations: Page<ClientConfigurationRead>;
       outdatedTotal: number;
       notes: NotificationList;
-      updates: Page<ScheduledUpdateRead>;
     };
 
 export function HomePage() {
@@ -51,13 +50,12 @@ export function HomePage() {
       return { kind: "manager", summary, outdated, updated };
     }
     if (role === "client") {
-      const [installations, outdated, notes, updates] = await Promise.all([
+      const [installations, outdated, notes] = await Promise.all([
         api.listInstallations({ limit: 12 }),
         api.listInstallations({ outdated: true, limit: 1 }),
         api.listNotifications({ limit: 4 }),
-        api.listUpdates({ limit: 4 }),
       ]);
-      return { kind: "client", installations, outdatedTotal: outdated.total, notes, updates };
+      return { kind: "client", installations, outdatedTotal: outdated.total, notes };
     }
     const [clients, configurations, outdated, notes, updates] = await Promise.all([
       api.listClients({ limit: 1 }),
@@ -77,7 +75,7 @@ export function HomePage() {
   }, [role]);
 
   const action = role === "client"
-    ? { to: "/updates", label: "Записаться на обновление" }
+    ? { to: "/notifications", label: "Открыть уведомления" }
     : role === "manager"
       ? { to: "/reports", label: "Открыть отчёты" }
       : { to: "/installations?outdated=1", label: "Базы к обновлению" };
@@ -273,7 +271,7 @@ function ClientHome({ data }: { data: Extract<HomeData, { kind: "client" }> }) {
             </p>
           </div>
           <Link className="btn btn-quiet" to="/installations?outdated=1">
-            Выбрать базу <Icon name="arrow" />
+            Посмотреть базы <Icon name="arrow" />
           </Link>
         </div>
       ) : (
@@ -312,43 +310,26 @@ function ClientHome({ data }: { data: Extract<HomeData, { kind: "client" }> }) {
             </ul>
           )}
         </section>
-        <div>
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Уведомления</h2>
-              <Link to="/notifications">Все уведомления{data.notes.unread ? ` (${data.notes.unread})` : ""}</Link>
-            </div>
-            {data.notes.items.length === 0 ? (
-              <p className="meta">Новых писем от сопровождения нет.</p>
-            ) : (
-              <ul className="entries">
-                {data.notes.items.map((note) => (
-                  <li className="entry" key={note.id}>
-                    <div>
-                      <h3>{note.title}</h3>
-                      <p>{note.is_read ? "Прочитано" : "Не прочитано"}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Обновления</h2>
-              <Link to="/updates">Мои заявки</Link>
-            </div>
-            {data.updates.items.length === 0 ? (
-              <p className="meta">Вы ещё не записывались на обновление.</p>
-            ) : (
-              <ul className="entries">
-                {data.updates.items.map((item) => (
-                  <UpdateRow key={item.id} item={item} />
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Уведомления</h2>
+            <Link to="/notifications">Все уведомления{data.notes.unread ? ` (${data.notes.unread})` : ""}</Link>
+          </div>
+          {data.notes.items.length === 0 ? (
+            <p className="meta">Новых писем от сопровождения нет.</p>
+          ) : (
+            <ul className="entries">
+              {data.notes.items.map((note) => (
+                <li className="entry" key={note.id}>
+                  <div>
+                    <h3>{note.title}</h3>
+                    <p>{note.is_read ? "Прочитано" : "Не прочитано"}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </>
   );

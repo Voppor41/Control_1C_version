@@ -1,4 +1,4 @@
-"""Доступные даты, выбор даты клиентом и смена статуса заявки сотрудником."""
+"""Доступные даты, заявки на обновление и планирование сотрудниками."""
 
 from collections import defaultdict
 from datetime import date, datetime
@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
-from src.api.deps import CurrentUser, Db, PageDep, WriterUser
+from src.api.deps import Db, PageDep, StaffUser, WriterUser
 from src.api.schemas import (
     AvailableDate,
     Page,
@@ -32,11 +32,9 @@ from src.data.models import (
     UpdateStatus,
 )
 from src.services.common import (
-    actor_client_id,
     actor_role,
     commit_session,
     count_rows,
-    ensure_client_scope,
     flush_session,
     like_pattern,
 )
@@ -45,9 +43,7 @@ from src.services.planning import (
     booked_count,
     change_status,
     create_scheduled_update,
-    ensure_can_view,
     get_scheduled_update,
-    slot_is_past,
 )
 
 slots = APIRouter(prefix="/update-slots", tags=["planning"])
@@ -120,15 +116,14 @@ async def create_slot(payload: SlotCreate, actor: WriterUser, session: Db) -> Sl
 
 @slots.get("/dates", response_model=list[AvailableDate], summary="4.1 Available dates")
 async def available_dates(
-    actor: CurrentUser,
+    _actor: StaffUser,
     session: Db,
     date_from: date | None = None,
     date_to: date | None = None,
 ) -> list[AvailableDate]:
-    """Даты, на которые ещё есть свободные места. Клиент видит только такие."""
+    """Даты, на которые ещё есть свободные места."""
     page = await _list_slots(
         session,
-        actor=actor,
         available_only=True,
         date_from=date_from or date.today(),
         date_to=date_to,
@@ -152,7 +147,7 @@ async def available_dates(
 
 @slots.get("", response_model=Page[SlotRead], summary="4.1 List update slots")
 async def list_slots(
-    actor: CurrentUser,
+    _actor: StaffUser,
     session: Db,
     page: PageDep,
     available_only: bool = False,
@@ -161,10 +156,9 @@ async def list_slots(
     specialist_id: UUID | None = None,
     is_active: bool | None = None,
 ) -> Page[SlotRead]:
-    """Список окон. Клиенту принудительно включается available_only."""
+    """Список окон для сотрудников."""
     return await _list_slots(
         session,
-        actor=actor,
         available_only=available_only,
         date_from=date_from,
         date_to=date_to,
@@ -178,7 +172,6 @@ async def list_slots(
 async def _list_slots(
     session,
     *,
-    actor: Account,
     available_only: bool,
     date_from: date | None,
     date_to: date | None,
@@ -188,9 +181,6 @@ async def _list_slots(
     is_active: bool | None,
 ) -> Page[SlotRead]:
     """Общая выборка окон для списка и для сводки дат."""
-    if actor_role(actor) == RoleCode.CLIENT:
-        available_only = True
-        is_active = True
     stmt, booked = _slot_query()
     if specialist_id is not None:
         stmt = stmt.where(UpdateSlot.specialist_id == specialist_id)
@@ -231,17 +221,14 @@ async def _list_slots(
 
 
 @slots.get("/{slot_id}", response_model=SlotRead, summary="4.1 Get a slot")
-async def read_slot(slot_id: UUID, actor: CurrentUser, session: Db) -> SlotRead:
-    """Одно окно. Клиенту прошедшее или полное окно выглядит как 404."""
+async def read_slot(slot_id: UUID, _actor: StaffUser, session: Db) -> SlotRead:
+    """Одно окно для сотрудников."""
     slot = await session.scalar(
         select(UpdateSlot).where(UpdateSlot.id == slot_id).options(selectinload(UpdateSlot.specialist))
     )
     if slot is None:
         raise HTTPException(status_code=404, detail="Update slot not found")
-    booked = await booked_count(session, slot.id)
-    if actor_role(actor) == RoleCode.CLIENT and (not slot.is_active or slot_is_past(slot) or booked >= slot.capacity):
-        raise HTTPException(status_code=404, detail="Update slot not found")
-    return slot_read(slot, booked)
+    return slot_read(slot, await booked_count(session, slot.id))
 
 
 @slots.patch("/{slot_id}", response_model=SlotRead, summary="4.1 Change slot capacity or availability")
@@ -289,9 +276,9 @@ def _update_filters(stmt, *, status, client_id, date_from, date_to, assigned_spe
     return stmt
 
 
-@updates.post("", response_model=ScheduledUpdateDetail, status_code=201, summary="4.2 Pick a date or request an update")
-async def create_update(payload: ScheduledUpdateCreate, actor: CurrentUser, session: Db) -> ScheduledUpdateDetail:
-    """Заявка. slot_id сразу ставит статус scheduled."""
+@updates.post("", response_model=ScheduledUpdateDetail, status_code=201, summary="4.2 Request or schedule an update")
+async def create_update(payload: ScheduledUpdateCreate, actor: WriterUser, session: Db) -> ScheduledUpdateDetail:
+    """Заявка. Администратор или специалист может сразу назначить дату через slot_id."""
     row = await create_scheduled_update(
         session,
         actor=actor,
@@ -306,7 +293,7 @@ async def create_update(payload: ScheduledUpdateCreate, actor: CurrentUser, sess
 
 @updates.get("", response_model=Page[ScheduledUpdateRead], summary="4.3 List planned updates")
 async def list_updates(
-    actor: CurrentUser,
+    _actor: StaffUser,
     session: Db,
     page: PageDep,
     status: UpdateStatus | None = None,
@@ -316,13 +303,7 @@ async def list_updates(
     assigned_specialist_id: UUID | None = None,
     q: str | None = Query(default=None, max_length=255),
 ) -> Page[ScheduledUpdateRead]:
-    """Список заявок. Клиент видит только свои."""
-    if actor_role(actor) == RoleCode.CLIENT:
-        if client_id is not None:
-            ensure_client_scope(actor, client_id)
-        client_id = actor_client_id(actor)
-        if client_id is None:
-            return Page(items=[], total=0, limit=page.limit, offset=page.offset)
+    """Список заявок для сотрудников."""
     stmt = _update_filters(
         select(ScheduledUpdate),
         status=status,
@@ -354,30 +335,26 @@ async def list_updates(
 
 
 @updates.get("/{update_id}", response_model=ScheduledUpdateDetail, summary="4.3–4.4 View an update and its status history")
-async def read_update(update_id: UUID, actor: CurrentUser, session: Db) -> ScheduledUpdateDetail:
+async def read_update(update_id: UUID, _actor: StaffUser, session: Db) -> ScheduledUpdateDetail:
     """Заявка и история статусов."""
     row = await get_scheduled_update(session, update_id, with_history=True)
-    ensure_can_view(actor, row)
     return scheduled_update_detail(row)
 
 
-@updates.patch("/{update_id}", response_model=ScheduledUpdateDetail, summary="4.2 Change the chosen date")
+@updates.patch("/{update_id}", response_model=ScheduledUpdateDetail, summary="4.2 Assign a date or edit the comment")
 async def patch_update(
     update_id: UUID,
     payload: ScheduledUpdatePatch,
-    actor: CurrentUser,
+    actor: WriterUser,
     session: Db,
 ) -> ScheduledUpdateDetail:
-    """Смена выбранной даты или комментария, пока работу ещё не начали."""
+    """Редактирование комментария или назначение даты администратором либо специалистом."""
     row = await get_scheduled_update(session, update_id, with_history=True)
-    ensure_can_view(actor, row)
     if payload.slot_id is None and payload.comment is None:
         raise HTTPException(status_code=422, detail="Nothing to update")
     if payload.slot_id is not None:
         await assign_slot(session, row, actor=actor, slot_id=payload.slot_id, comment=payload.comment)
     elif payload.comment is not None:
-        if actor_role(actor) == RoleCode.MANAGER:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
         row.comment = payload.comment
         await flush_session(session)
     await commit_session(session)

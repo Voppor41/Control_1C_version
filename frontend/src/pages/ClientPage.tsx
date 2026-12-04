@@ -127,9 +127,11 @@ export function ClientPage() {
           </div>
         ) : null}
       </section>
-      <p className="meta">
-        <Link to="/updates">Перейти к обновлениям</Link>
-      </p>
+      {!isClient ? (
+        <p className="meta">
+          <Link to="/updates">Перейти к обновлениям</Link>
+        </p>
+      ) : null}
       {editing ? (
         <ClientForm
           client={row}

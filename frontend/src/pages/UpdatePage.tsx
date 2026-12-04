@@ -13,7 +13,7 @@ import { Banner, Button, Crumbs, ErrorState, Field, PageHeader, SkeletonList, St
 
 export function UpdatePage() {
   const { updateId = "" } = useParams();
-  const { canWrite, canBook } = useAccess();
+  const { canWrite } = useAccess();
   const toast = useToast();
   const confirm = useConfirm();
   const submit = useSubmit();
@@ -29,7 +29,7 @@ export function UpdatePage() {
   const row = detail.data;
   const history = [...row.status_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at));
   const next = NEXT_STATUS[row.status];
-  const canEditSlot = canBook && (row.status === "requested" || row.status === "scheduled");
+  const canEditSlot = canWrite && (row.status === "requested" || row.status === "scheduled");
 
   async function change(status: UpdateStatus) {
     const hints: Partial<Record<UpdateStatus, string>> = {
@@ -139,7 +139,7 @@ export function UpdatePage() {
             База: {row.infobase_name || "без имени"} ·{" "}
             <Link to={`/clients/${row.client_id}`}>{row.company_name}</Link>
           </p>
-          {canBook ? (
+          {canWrite ? (
             <Field label="Комментарий">
               <TextArea value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />
             </Field>
@@ -147,7 +147,7 @@ export function UpdatePage() {
           {canEditSlot ? (
             <div className="stack" style={{ marginTop: 12 }}>
               <Button tone="quiet" onClick={() => setPicking((value) => !value)}>
-                {picking ? "Скрыть даты" : "Выбрать другую дату"}
+                {picking ? "Скрыть даты" : row.slot_id ? "Перенести обновление" : "Назначить дату"}
               </Button>
               {picking ? (
                 <>
@@ -173,12 +173,6 @@ export function UpdatePage() {
                 </Button>
               ))}
               <Button tone="quiet" onClick={saveComment} disabled={submit.pending || !comment.trim()}>
-                Сохранить комментарий
-              </Button>
-            </div>
-          ) : canBook && comment.trim() ? (
-            <div className="form-actions">
-              <Button tone="quiet" onClick={saveComment} disabled={submit.pending}>
                 Сохранить комментарий
               </Button>
             </div>

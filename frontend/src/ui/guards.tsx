@@ -16,9 +16,10 @@ export function RequireAuth() {
   );
 }
 
-export function RequireRole({ roles }: { roles: RoleCode[] }) {
+export function RequireRole({ roles, redirectTo }: { roles: RoleCode[]; redirectTo?: string }) {
   const { user } = useAuth();
   if (!user || !roles.includes(user.role)) {
+    if (redirectTo) return <Navigate to={redirectTo} replace />;
     return (
       <EmptyState
         title="Этот раздел для другой роли"

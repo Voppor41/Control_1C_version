@@ -35,8 +35,10 @@ export function App() {
         <Route path="configurations/:configurationId" element={<ConfigurationPage />} />
         <Route path="installations" element={<InstallationsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="updates" element={<UpdatesPage />} />
-        <Route path="updates/:updateId" element={<UpdatePage />} />
+        <Route element={<RequireRole roles={["admin", "specialist", "manager"]} redirectTo="/notifications" />}>
+          <Route path="updates" element={<UpdatesPage />} />
+          <Route path="updates/:updateId" element={<UpdatePage />} />
+        </Route>
         <Route element={<RequireRole roles={["admin", "specialist", "manager"]} />}>
           <Route path="checks" element={<ChecksPage />} />
           <Route path="slots" element={<SlotsPage />} />
