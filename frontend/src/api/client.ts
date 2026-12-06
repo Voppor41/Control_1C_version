@@ -1,7 +1,6 @@
 import { clearSession, readToken } from "../auth/storage";
 import { ApiError, parseError } from "./errors";
 import type {
-  AvailableDate,
   ClientConfigurationCreate,
   ClientConfigurationRead,
   ClientConfigurationUpdate,
@@ -28,9 +27,6 @@ import type {
   ScheduledUpdateDetail,
   ScheduledUpdatePatch,
   ScheduledUpdateRead,
-  SlotCreate,
-  SlotRead,
-  SlotUpdate,
   StatusChange,
   TokenResponse,
   UpdatedClientsReport,
@@ -212,23 +208,6 @@ export const api = {
     request<NotificationRead[]>("/api/notifications", { method: "POST", body }),
   markNotificationRead: (id: string) =>
     request<NotificationRead>(`/api/notifications/${id}/read`, { method: "POST" }),
-
-  listSlots: (
-    query: {
-      available_only?: boolean;
-      date_from?: string;
-      date_to?: string;
-      specialist_id?: string;
-      is_active?: boolean;
-      limit?: number;
-      offset?: number;
-    } = {},
-  ) => request<Page<SlotRead>>(withQuery("/api/update-slots", query)),
-  availableDates: (query: { date_from?: string; date_to?: string } = {}) =>
-    request<AvailableDate[]>(withQuery("/api/update-slots/dates", query)),
-  createSlot: (body: SlotCreate) => request<SlotRead>("/api/update-slots", { method: "POST", body }),
-  updateSlot: (id: string, body: SlotUpdate) =>
-    request<SlotRead>(`/api/update-slots/${id}`, { method: "PATCH", body }),
 
   listUpdates: (
     query: {

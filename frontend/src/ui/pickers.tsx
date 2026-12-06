@@ -22,29 +22,37 @@ export function ClientSelect({
   selectedLabel?: string;
 }) {
   const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<ClientRead>();
   const debounced = useDebounced(q, 250);
   const list = useAsync(() => api.listClients({ q: debounced || undefined, limit: 50 }), [debounced]);
   const items = list.data?.items ?? [];
   const missing = Boolean(value) && !items.some((item) => item.id === value);
 
   return (
-    <Field label={label} error={error ?? (list.status === "error" ? list.error?.detail : undefined)}>
-      <TextInput
-        value={q}
-        onChange={(event) => setQ(event.target.value)}
-        placeholder="Поиск по названию, почте или телефону"
-        aria-label="Поиск организации"
-      />
-      <Select value={value} onChange={(event) => onChange(event.target.value)}>
-        {allowEmpty ? <option value="">{emptyLabel}</option> : <option value="">Выберите организацию</option>}
-        {missing ? <option value={value}>{selectedLabel || "Выбранная организация"}</option> : null}
-        {items.map((client: ClientRead) => (
-          <option key={client.id} value={client.id}>
-            {client.company_name}
-          </option>
-        ))}
-      </Select>
-    </Field>
+    <div className="stack">
+      <Field label="Поиск организации">
+        <TextInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Название, почта или телефон" />
+      </Field>
+      <Field
+        label={label}
+        error={error ?? (list.status === "error" ? list.error?.detail : undefined)}
+        hint={list.status === "ready" && items.length === 0 ? "Организации не найдены" : undefined}
+      >
+        <Select value={value} onChange={(event) => {
+          const id = event.target.value;
+          setPicked(items.find((item) => item.id === id));
+          onChange(id);
+        }}>
+          <option value="">{allowEmpty ? emptyLabel : "Выберите организацию"}</option>
+          {missing ? (
+            <option value={value}>{(picked?.id === value ? picked.company_name : selectedLabel) || "Выбранная организация"}</option>
+          ) : null}
+          {items.map((client) => (
+            <option key={client.id} value={client.id}>{client.company_name}</option>
+          ))}
+        </Select>
+      </Field>
+    </div>
   );
 }
 

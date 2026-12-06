@@ -22,8 +22,8 @@ const DETAILS: Record<string, string> = {
     "Нельзя отключить или разжаловать последнего активного администратора",
   "User with this email already exists": "Пользователь с такой почтой уже есть",
   "Client not found": "Клиент не найден",
-  "Responsible employee must be an active staff user":
-    "Ответственный должен быть активным сотрудником",
+  "Responsible employee must be an active specialist":
+    "Ответственным можно назначить только активного специалиста",
   "Configuration not found": "Конфигурация не найдена",
   "Client configuration not found": "Установка не найдена",
   "installed_version_id does not belong to the configuration":
@@ -55,26 +55,14 @@ const DETAILS: Record<string, string> = {
   "Only the recipient can mark this notification as read":
     "Отметить прочитанным может только получатель",
   "specialist_id is required": "Укажите специалиста",
-  "Slot must belong to an active support specialist":
-    "Окно можно открыть только активному специалисту",
-  "This specialist already has a slot at that time": "У специалиста уже есть окно на это время",
-  "Update slot not found": "Окно записи не найдено",
-  "You can only change your own slots": "Можно менять только свои окна",
-  "Capacity is below the number of bookings": "Вместимость меньше числа уже записанных",
-  "Nothing to update": "Нет изменений",
   "Scheduled update not found": "Обновление не найдено",
-  "Slot is not active": "Окно закрыто для записи",
-  "Slot is in the past": "Это окно уже прошло",
-  "Slot is full": "В окне не осталось мест",
-  "An open update already exists for this configuration":
-    "Для этой установки уже есть незакрытое обновление",
-  "Configuration has no current version": "У конфигурации нет текущего релиза",
   "The date can no longer be changed": "Дату уже нельзя изменить",
-  "Slot can only be chosen while the update is requested or scheduled":
-    "Дату можно выбрать, пока обновление запрошено или назначено",
-  "No current version is available to install": "Нет текущего релиза, который можно установить",
+  "Update date is in the past": "Выберите сегодняшнюю или будущую дату",
+  "Nothing to update": "Нет изменений",
+  "An open update already exists for this configuration": "Для этой базы уже есть незавершённое обновление",
+  "Configuration has no current version": "У конфигурации нет текущего релиза",
+  "No current version is available to install": "Нет текущего релиза для установки",
   "Status is unchanged": "Статус не изменился",
-  "Choose a slot before scheduling": "Сначала выберите окно записи",
   "Version check not found": "Проверка не найдена",
 };
 
@@ -97,16 +85,12 @@ const FIELD_LABELS: Record<string, string> = {
   infobase_name: "Информационная база",
   configuration_id: "Конфигурация",
   title: "Заголовок",
-  message: "Текст",
-  slot_date: "Дата",
-  start_time: "Начало",
-  end_time: "Окончание",
-  capacity: "Вместимость",
-  specialist_id: "Специалист",
-  client_configuration_id: "Установка",
-  slot_id: "Окно",
+  scheduled_date: "Дата обновления",
   comment: "Комментарий",
   status: "Статус",
+  message: "Текст",
+  specialist_id: "Специалист",
+  client_configuration_id: "Установка",
   is_active: "Активность",
 };
 
@@ -159,6 +143,7 @@ export function translateValidation(message: string): string {
   if (le) return `Значение не больше ${le[1]}`;
   if (msg.includes("valid UUID") || msg.includes("valid uuid")) return "Выберите значение из списка";
   if (msg.includes("valid time")) return "Укажите корректное время";
+  if (msg.startsWith("Use a calendar date")) return "Выберите дату обновления";
   if (msg.includes("valid date") || msg.includes("valid datetime")) return "Укажите корректную дату";
   if (msg.includes("valid integer") || msg.includes("valid number")) return "Укажите число";
   if (msg.includes("valid boolean")) return "Укажите да или нет";

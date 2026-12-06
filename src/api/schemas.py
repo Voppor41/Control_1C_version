@@ -1,10 +1,11 @@
 """Схемы тел запросов и ответов REST API."""
 
-from datetime import date, datetime, time
-from typing import Generic, TypeVar
+import re
+from datetime import date, datetime
+from typing import Annotated, Generic, TypeVar
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 from src.data.models import NotificationType, RoleCode, UpdateStatus
 
@@ -126,11 +127,11 @@ class ClientCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     company_name: str = Field(min_length=1, max_length=255)
-    phone: str = Field(min_length=1, max_length=32)
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+7[0-9]{10}$")]
     email: EmailStr
     responsible_employee_id: UUID | None = None
 
-    @field_validator("company_name", "phone")
+    @field_validator("company_name")
     @classmethod
     def strip_text(cls, value: str) -> str:
         return value.strip()
@@ -401,50 +402,15 @@ class NotificationCreate(BaseModel):
     message: str | None = None
 
 
-class SlotRead(BaseModel):
-    """Окно и остаток мест."""
-    id: UUID
-    slot_date: date
-    start_time: time
-    end_time: time
-    capacity: int
-    booked: int
-    remaining: int
-    is_active: bool
-    specialist_id: UUID
-    specialist_name: str
+def _calendar_date(value: object) -> object:
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return value
+    if type(value) is date:
+        return value
+    raise ValueError("Use a calendar date in YYYY-MM-DD format")
 
 
-class SlotCreate(BaseModel):
-    """Дата и интервал. end_time должен быть позже start_time."""
-    model_config = ConfigDict(extra="forbid")
-
-    slot_date: date
-    start_time: time
-    end_time: time
-    capacity: int = Field(default=1, ge=1, le=20)
-    specialist_id: UUID | None = None
-
-    @model_validator(mode="after")
-    def check_times(self):
-        if self.end_time <= self.start_time:
-            raise ValueError("end_time must be after start_time")
-        return self
-
-
-class SlotUpdate(BaseModel):
-    """Активность или вместимость."""
-    model_config = ConfigDict(extra="forbid")
-
-    is_active: bool | None = None
-    capacity: int | None = Field(default=None, ge=1, le=20)
-
-
-class AvailableDate(BaseModel):
-    """День, в котором ещё есть свободные окна."""
-    slot_date: date
-    open_slots: int
-    remaining_capacity: int
+CalendarDate = Annotated[date, BeforeValidator(_calendar_date)]
 
 
 class StatusEventRead(BaseModel):
@@ -475,10 +441,7 @@ class ScheduledUpdateRead(BaseModel):
     source_version: str | None
     target_version_id: UUID | None
     target_version: str | None
-    slot_id: UUID | None
-    slot_date: date | None
-    slot_start: time | None
-    slot_end: time | None
+    scheduled_date: date | None
     requested_by_id: UUID
     requested_by_name: str
     assigned_specialist_id: UUID | None
@@ -491,11 +454,11 @@ class ScheduledUpdateDetail(ScheduledUpdateRead):
 
 
 class ScheduledUpdateCreate(BaseModel):
-    """Новая заявка. Администратор или специалист может указать slot_id для назначения даты."""
+    """Запись на календарную дату."""
     model_config = ConfigDict(extra="forbid")
 
     client_configuration_id: UUID
-    slot_id: UUID | None = None
+    scheduled_date: CalendarDate
     comment: str | None = Field(default=None, max_length=4000)
 
 
@@ -503,7 +466,7 @@ class ScheduledUpdatePatch(BaseModel):
     """Новая дата или комментарий."""
     model_config = ConfigDict(extra="forbid")
 
-    slot_id: UUID | None = None
+    scheduled_date: CalendarDate | None = None
     comment: str | None = Field(default=None, max_length=4000)
 
 
@@ -522,7 +485,8 @@ class UpdatedConfigurationReport(BaseModel):
     configuration_name: str
     source_version: str | None
     target_version: str | None
-    completed_at: datetime | None
+    scheduled_date: date | None
+    completed_at: datetime
     assigned_specialist_name: str | None
 
 
@@ -549,20 +513,16 @@ class UpdateBrief(BaseModel):
     client_id: UUID
     company_name: str
     configuration_name: str
-    slot_date: date | None
+    initial_scheduled_date: date | None
+    scheduled_date: date | None
     completed_at: datetime | None
-    created_at: datetime
 
 
 class UpdatesReport(BaseModel):
-    """scheduled_count считает назначения; planned_count показывает открытые работы."""
+    """План по первоначальной дате и факт по дате завершения."""
     date_from: date | None
     date_to: date | None
-    planned_count: int
     scheduled_count: int
     completed_count: int
-    cancelled_count: int
-    by_status: dict[str, int]
-    planned: list[UpdateBrief]
     scheduled: list[UpdateBrief]
     completed: list[UpdateBrief]

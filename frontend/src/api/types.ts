@@ -266,38 +266,6 @@ export type NotificationCreate = {
   message?: string | null;
 };
 
-export type SlotRead = {
-  id: string;
-  slot_date: string;
-  start_time: string;
-  end_time: string;
-  capacity: number;
-  booked: number;
-  remaining: number;
-  is_active: boolean;
-  specialist_id: string;
-  specialist_name: string;
-};
-
-export type SlotCreate = {
-  slot_date: string;
-  start_time: string;
-  end_time: string;
-  capacity?: number;
-  specialist_id?: string | null;
-};
-
-export type SlotUpdate = {
-  is_active?: boolean | null;
-  capacity?: number | null;
-};
-
-export type AvailableDate = {
-  slot_date: string;
-  open_slots: number;
-  remaining_capacity: number;
-};
-
 export type StatusEventRead = {
   id: string;
   old_status: UpdateStatus | null;
@@ -324,10 +292,7 @@ export type ScheduledUpdateRead = {
   source_version: string | null;
   target_version_id: string | null;
   target_version: string | null;
-  slot_id: string | null;
-  slot_date: string | null;
-  slot_start: string | null;
-  slot_end: string | null;
+  scheduled_date: string | null;
   requested_by_id: string;
   requested_by_name: string;
   assigned_specialist_id: string | null;
@@ -340,12 +305,12 @@ export type ScheduledUpdateDetail = ScheduledUpdateRead & {
 
 export type ScheduledUpdateCreate = {
   client_configuration_id: string;
-  slot_id?: string | null;
+  scheduled_date: string;
   comment?: string | null;
 };
 
 export type ScheduledUpdatePatch = {
-  slot_id?: string | null;
+  scheduled_date?: string;
   comment?: string | null;
 };
 
@@ -360,7 +325,8 @@ export type UpdatedConfigurationReport = {
   configuration_name: string;
   source_version: string | null;
   target_version: string | null;
-  completed_at: string | null;
+  scheduled_date: string | null;
+  completed_at: string;
   assigned_specialist_name: string | null;
 };
 
@@ -384,20 +350,16 @@ export type UpdateBrief = {
   client_id: string;
   company_name: string;
   configuration_name: string;
-  slot_date: string | null;
+  initial_scheduled_date: string | null;
+  scheduled_date: string | null;
   completed_at: string | null;
-  created_at: string;
 };
 
 export type UpdatesReport = {
   date_from: string | null;
   date_to: string | null;
-  planned_count: number;
   scheduled_count: number;
   completed_count: number;
-  cancelled_count: number;
-  by_status: Record<string, number>;
-  planned: UpdateBrief[];
   scheduled: UpdateBrief[];
   completed: UpdateBrief[];
 };

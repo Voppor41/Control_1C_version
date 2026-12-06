@@ -14,6 +14,8 @@ from src.data.models import (
     Configuration,
     ConfigurationVersion,
     Employee,
+    Role,
+    RoleCode,
     VersionCheck,
 )
 from src.services.common import flush_session
@@ -31,13 +33,19 @@ async def get_client(session: AsyncSession, client_id: UUID) -> Client:
     return client
 
 
-async def ensure_staff_user(session: AsyncSession, user_id: UUID) -> Employee:
-    """Проверяет, что ответственный — активный сотрудник, а не пользователь компании."""
-    user = await session.get(Employee, user_id)
-    if user is None or not user.is_active:
+async def ensure_responsible_specialist(session: AsyncSession, user_id: UUID) -> Employee:
+    """Проверяет, что ответственный — активный специалист сопровождения."""
+    user = await session.scalar(
+        select(Employee).join(Employee.role).where(
+            Employee.id == user_id,
+            Employee.is_active.is_(True),
+            Role.code == RoleCode.SPECIALIST,
+        )
+    )
+    if user is None:
         raise HTTPException(
             status_code=422,
-            detail="Responsible employee must be an active staff user",
+            detail="Responsible employee must be an active specialist",
         )
     return user
 
@@ -132,13 +140,18 @@ def installation_options():
     )
 
 
-async def get_installation(session: AsyncSession, installation_id: UUID) -> ClientConfiguration:
+async def get_installation(
+    session: AsyncSession, installation_id: UUID, *, lock: bool = False,
+) -> ClientConfiguration:
     """Установка по id. 404, если нет."""
-    row = await session.scalar(
+    stmt = (
         select(ClientConfiguration)
         .where(ClientConfiguration.id == installation_id)
         .options(*installation_options())
     )
+    if lock:
+        stmt = stmt.with_for_update()
+    row = await session.scalar(stmt)
     if row is None:
         raise HTTPException(status_code=404, detail="Client configuration not found")
     return row

@@ -6,11 +6,11 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
-from src.api.deps import CurrentUser, Db, PageDep, WriterUser
+from src.api.deps import AdminUser, CurrentUser, Db, PageDep, WriterUser
 from src.api.schemas import ClientCreate, ClientRead, ClientUpdate, Page
 from src.api.serializers import client_read
 from src.data.models import Client, RoleCode, ScheduledUpdate
-from src.services.catalog import ensure_staff_user, get_client
+from src.services.catalog import ensure_responsible_specialist, get_client
 from src.services.common import (
     actor_client_id,
     actor_role,
@@ -37,10 +37,10 @@ def _scoped_client_filter(user, stmt, client_id: UUID | None):
 
 
 @router.post("", response_model=ClientRead, status_code=201, summary="1.2 Register a client")
-async def create_client(payload: ClientCreate, _actor: WriterUser, session: Db) -> ClientRead:
+async def create_client(payload: ClientCreate, _actor: AdminUser, session: Db) -> ClientRead:
     """Новая организация. Ответственный, если указан, должен быть сотрудником."""
     if payload.responsible_employee_id is not None:
-        await ensure_staff_user(session, payload.responsible_employee_id)
+        await ensure_responsible_specialist(session, payload.responsible_employee_id)
     duplicate = await session.scalar(
         select(Client.id).where(
             or_(
@@ -125,7 +125,7 @@ async def update_client(
     """Частичное изменение. Поля вне запроса не затираются."""
     client = await get_client(session, client_id)
     if "responsible_employee_id" in payload.model_fields_set and payload.responsible_employee_id is not None:
-        await ensure_staff_user(session, payload.responsible_employee_id)
+        await ensure_responsible_specialist(session, payload.responsible_employee_id)
     if payload.company_name is not None:
         client.company_name = payload.company_name
     if payload.phone is not None:

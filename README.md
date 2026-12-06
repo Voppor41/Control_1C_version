@@ -1,6 +1,6 @@
 # Control_1C_version
 
-REST API for tracking 1C configurations, telling a client that an update is needed, booking a date, and reporting the result to the head of support.
+REST API for tracking 1C configurations, notifying clients when an update is needed, booking work by calendar date, and reporting planned and completed updates to the head of support.
 
 Specialists can use the Russian web console («Верконт»), `/docs`, or the curl / smoke flow below.
 
@@ -18,7 +18,7 @@ python scripts/smoke.py
 
 `GET /health/ready` checks that the employee positions admin, specialist and manager exist and that the demo accounts were seeded (`demo_seeded: true`). Company logins are not a position: they live in `client_users` and still sign in with role `client`.
 
-`python scripts/smoke.py` signs in as every role and walks the functional requirements: clients and configurations, a version check, a notification, a booked update, a status change, and the head-of-department reports. It creates its own client (so it can be repeated) and also reads the seeded demo rows. `BASE_URL` overrides the default `http://127.0.0.1:8000`.
+`python scripts/smoke.py` signs in as every role and checks clients, configurations, version checks, notifications, booking and moving an update by date, completion, and reports. It creates its own client and also reads the seeded demo rows. `BASE_URL` overrides the default `http://127.0.0.1:8000`.
 
 The same checks as curl, after seed:
 
@@ -46,10 +46,7 @@ curl -sS "$API/api/configurations?q=Бухгалтерия" -H "Authorization: B
 #   -H 'Content-Type: application/json' -d '{"client_configuration_id":"<id>"}'
 curl -sS "$API/api/version-checks/outdated?q=Ромашка" -H "Authorization: Bearer $SPEC"
 curl -sS "$API/api/notifications" -H "Authorization: Bearer $CLIENT"
-curl -sS "$API/api/update-slots/dates" -H "Authorization: Bearer $SPEC"
-curl -sS "$API/api/scheduled-updates?status=scheduled" -H "Authorization: Bearer $SPEC"
 curl -sS "$API/api/reports/updated-clients" -H "Authorization: Bearer $MANAGER"
-curl -sS "$API/api/reports/updates" -H "Authorization: Bearer $MANAGER"
 curl -sS "$API/api/reports/outdated-clients" -H "Authorization: Bearer $MANAGER"
 ```
 
@@ -118,7 +115,6 @@ Seeded data:
 
 - **ООО Ромашка** — Бухгалтерия предприятия `3.0.150`, current release `3.0.175` (outdated), plus an unread update notification.
 - **АО Василёк** — Зарплата и управление персоналом already on `3.1.32`, with one completed update in history.
-- Open slots for the specialist on the next seven days (10:00–12:00 and 14:00–16:00).
 
 Passwords are for the local demo. Set `SEED_DEMO=false` outside development. Change `JWT_SECRET` before any shared deployment.
 
@@ -127,15 +123,16 @@ Passwords are for the local demo. Set `SEED_DEMO=false` outside development. Cha
 | | Admin | Specialist | Head | Client |
 | --- | --- | --- | --- | --- |
 | Register users, assign roles | yes | | | |
-| Clients and installations | write | write | read | own company |
+| Register organizations | yes | | | |
+| Edit organizations and manage installations | write | write | read | own company |
+| Be assigned as the responsible specialist | | active only | | |
 | Configuration catalog | write | write | read | read |
 | Run a version check | yes | yes | | |
 | Outdated list and check history | yes | yes | yes | |
 | Create an update notification | yes | yes | | |
 | Read notifications | all | all | all | own |
-| Open slots | yes | yes | read | available dates only |
-| Request an update / pick a date | yes | yes | | own configurations |
-| Change update status | yes | yes | | |
+| View update bookings | yes | yes | yes | |
+| Book, reschedule and change update status | yes | yes | | |
 | Reports | yes | | yes | |
 
 A client user must be linked to a company (`client_id`). Create the company first, then the user.
@@ -150,27 +147,24 @@ A client user must be linked to a company (`client_id`). Create the company firs
 | 1.4 View a client's configurations | `GET /api/clients/{id}/configurations`, `GET /api/client-configurations?outdated=` |
 | 2.1 Compare installed vs current | `POST /api/version-checks/run` |
 | 2.2 Clients that need an update | `GET /api/version-checks/outdated` |
-| 2.3 Keep check and status history | `GET /api/version-checks`, `GET /api/scheduled-updates/{id}` |
+| 2.3 Keep check history | `GET /api/version-checks` |
 | 3.1–3.2 Tell the client | `POST /api/notifications` (one row per active portal user) |
 | 3.3 Client reads the notice | `GET /api/notifications`, `POST /api/notifications/{id}/read` |
-| 4.1 Available dates | `POST /api/update-slots`, `GET /api/update-slots/dates` |
-| 4.2 Administrator or specialist assigns a date | `POST /api/scheduled-updates` or `PATCH /api/scheduled-updates/{id}` with `slot_id` |
-| 4.2 Client sees the assigned date and time | `GET /api/notifications?type=update_scheduled` |
-| 4.3 Staff list | `GET /api/scheduled-updates` |
-| 4.4 View and change status | `GET /api/scheduled-updates/{id}`, `PATCH /api/scheduled-updates/{id}/status` |
+| Book or move an update by date (`scheduled_date` in YYYY-MM-DD) | `POST /api/scheduled-updates`, `PATCH /api/scheduled-updates/{id}` |
+| View bookings and record completion | `GET /api/scheduled-updates`, `PATCH /api/scheduled-updates/{id}/status` |
+| Plan and actual | `GET /api/reports/updates` |
 | 5.1 Clients whose configurations were updated | `GET /api/reports/updated-clients` |
-| 5.2 Completed vs planned | `GET /api/reports/updates` |
 | Head reviews outdated clients | `GET /api/reports/outdated-clients` |
 
-Search and filters use query parameters: `q`, `status`, `role`, `outdated`, `is_read`, `date_from`, `date_to`, `client_id`. Lists are paged with `limit` and `offset`.
+Search and filters use query parameters: `q`, `role`, `outdated`, `is_read`, `date_from`, `date_to`, `client_id`. Lists are paged with `limit` and `offset`.
 
-On the Reports page, use **Сформировать отчёт** to load the selected report and **Скачать Excel** to export it with the same filters. The updated organizations report defaults to the current calendar month, and the dates are editable. A dated outdated-bases report uses the last check in the selected period that marked each base as outdated. With both dates blank it compares installed and current releases today. The plan-and-actual report counts dates recorded in assigned slots, including completed or cancelled work that still has a slot. Completion and check dates use Moscow time. The overview keeps its separate `planned_count` for open work in `requested`, `scheduled`, and `in_progress`. Report endpoints accept `format=xlsx` for Excel exports and return JSON by default.
-
-Status transitions: `requested → scheduled|cancelled`, `scheduled → in_progress|cancelled|requested`, `in_progress → completed|cancelled`. Moving to `completed` sets the installation's version to the target release and stores source/target on the update so report 5.1 still shows the old and new versions.
+On the Reports page, use **Сформировать отчёт** to load the selected report and **Скачать Excel** to export it with the same filters. The updated organizations report defaults to the current calendar month, and the dates are editable. The outdated-bases report uses the last check for each base in the selected period. With both dates blank it compares installed and current releases today. Completion and check dates use Moscow time. Report endpoints accept `format=xlsx` for Excel exports and return JSON by default.
 
 Bearer tokens from `POST /api/auth/login` (`{"email","password"}`). Send `Authorization: Bearer <access_token>`.
 
 ## Schema notes
+
+Earlier scheduling tables are retained for existing data. Migration `20261206_0004` copies the dates of old bookings into the date-only fields. **План и факт** counts each booking in the plan by its first scheduled date, even after rescheduling, cancellation or completion. Actual work is counted by its completion date in Moscow time. Completing a booking updates the recorded installed version.
 
 The initial migration already created clients, configurations, version checks, notifications, slots, and scheduled updates. Later revisions add:
 
@@ -189,7 +183,7 @@ An existing Docker database picks this up with `alembic upgrade head` (the API c
 ```text
 main.py                     FastAPI app
 src/api/routers             HTTP routes
-src/services                checks, notifications, planning, reports
+src/services                checks, notifications, reports
 src/data/models             SQLAlchemy models
 src/data/seed.py            roles and demo walkthrough
 alembic/versions            schema

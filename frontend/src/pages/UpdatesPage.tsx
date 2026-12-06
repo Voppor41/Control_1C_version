@@ -4,10 +4,9 @@ import { api } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { ClientConfigurationRead, UpdateStatus } from "../api/types";
 import { useAccess } from "../auth/session";
-import { formatSlot } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { useAsync, useDebounced, useSubmit } from "../lib/hooks";
 import { STATUS_ORDER, statusLabel } from "../lib/labels";
-import { SlotPicker } from "../ui/slot-picker";
 import { useToast } from "../ui/toast";
 import {
   Banner,
@@ -55,10 +54,10 @@ export function UpdatesPage() {
     <>
       <PageHeader
         title="Обновления"
-        lede="Заявки, назначенные даты и статусы работ."
+        lede="Назначенные даты и статусы обновлений."
         actions={
           canWrite ? (
-            <Button onClick={() => setCreating(true)}>Запросить обновление</Button>
+            <Button onClick={() => setCreating(true)}>Записать на обновление</Button>
           ) : null
         }
       />
@@ -94,7 +93,7 @@ export function UpdatesPage() {
                   </h3>
                   <p>
                     {item.company_name}
-                    {item.infobase_name ? ` · ${item.infobase_name}` : ""} · {formatSlot(item.slot_date, item.slot_start, item.slot_end)}
+                    {item.infobase_name ? ` · ${item.infobase_name}` : ""} · {item.scheduled_date ? formatDate(item.scheduled_date) : "Дата не назначена"}
                   </p>
                 </div>
                 <p className="mono">
@@ -108,7 +107,7 @@ export function UpdatesPage() {
         </LoadBlock>
       </section>
       {creating && canWrite ? (
-        <Modal title="Запросить обновление" onClose={() => setCreating(false)} wide>
+        <Modal title="Записать на обновление" onClose={() => setCreating(false)} wide>
           <RequestForm
             preset={params.get("installation")}
             onCreated={() => {
@@ -132,8 +131,7 @@ function RequestForm({ preset, onCreated }: { preset?: string | null; onCreated:
     [debounced],
   );
   const [installationId, setInstallationId] = useState(preset ?? "");
-  const [slotId, setSlotId] = useState<string | null>(null);
-  const [day, setDay] = useState<string | null>(null);
+  const [date, setDate] = useState("");
   const [comment, setComment] = useState("");
 
   const items = installations.data?.items ?? [];
@@ -146,12 +144,12 @@ function RequestForm({ preset, onCreated }: { preset?: string | null; onCreated:
       return;
     }
     const ok = await submit.run(async () => {
-      const created = await api.createUpdate({
+      await api.createUpdate({
         client_configuration_id: installationId,
-        slot_id: slotId,
+        scheduled_date: date,
         comment: comment.trim() || null,
       });
-      toast.success(created.slot_id ? "Обновление назначено" : "Запрос отправлен");
+      toast.success("Обновление назначено");
     });
     if (ok) onCreated();
   }
@@ -181,15 +179,15 @@ function RequestForm({ preset, onCreated }: { preset?: string | null; onCreated:
         {items.length === 0 && installations.status === "ready" ? <p className="field-hint">Баз не найдено.</p> : null}
         {selected ? null : preset ? <p className="field-hint">Выбранная база подставится, если она есть в списке.</p> : null}
       </Field>
-      <Field label="Дата">
-        <SlotPicker value={slotId} onChange={setSlotId} allowEmpty onDayChange={setDay} />
+      <Field label="Дата обновления" error={submit.error?.fieldErrors.scheduled_date}>
+        <TextInput type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
       </Field>
       <Field label="Комментарий">
         <TextArea value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />
       </Field>
       <div className="form-actions">
-        <Button type="submit" disabled={submit.pending || (Boolean(day) && !slotId)}>
-          {submit.pending ? "Сохраняем…" : slotId ? "Назначить обновление" : day ? "Выберите окно" : "Создать заявку"}
+        <Button type="submit" disabled={submit.pending}>
+          {submit.pending ? "Сохраняем…" : "Назначить обновление"}
         </Button>
       </div>
     </form>

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import type { UpdateStatus } from "../api/types";
 import { cx } from "../lib/format";
 import { useTitle } from "../lib/hooks";
+import type { UpdateStatus } from "../api/types";
 import { statusLabel, statusTone } from "../lib/labels";
 import { Mark } from "./icons";
 

@@ -1,5 +1,6 @@
 """Сборка схем ответа из ORM-объектов. Связи должны быть загружены заранее."""
 
+import re
 from datetime import datetime
 from uuid import UUID
 
@@ -11,7 +12,6 @@ from src.api.schemas import (
     NotificationRead,
     ScheduledUpdateDetail,
     ScheduledUpdateRead,
-    SlotRead,
     StatusEventRead,
     UpdateBrief,
     UserRead,
@@ -26,9 +26,9 @@ from src.data.models import (
     ConfigurationVersion,
     Employee,
     Notification,
+    NotificationType,
     RoleCode,
     ScheduledUpdate,
-    UpdateSlot,
     UpdateStatusHistory,
     VersionCheck,
 )
@@ -151,11 +151,21 @@ def notification_read(row: Notification) -> NotificationRead:
     configuration_name = None
     if row.client_configuration is not None and row.client_configuration.configuration is not None:
         configuration_name = row.client_configuration.configuration.name
+    message = row.message
+    old_suffix = "Когда специалист назначит дату, вы получите уведомление."
+    if (
+        row.type == NotificationType.UPDATE_AVAILABLE
+        and row.scheduled_update_id is None
+        and message.endswith(old_suffix)
+    ):
+        message = message.removesuffix(old_suffix) + "Необходимо обновить конфигурацию."
+    elif row.type == NotificationType.UPDATE_SCHEDULED:
+        message = re.sub(r" \d{2}:\d{2}–\d{2}:\d{2}(?=\.$)", "", message)
     return NotificationRead(
         id=row.id,
         type=row.type,
         title=row.title,
-        message=row.message,
+        message=message,
         is_read=row.is_read,
         created_at=row.created_at,
         client_id=row.client_id,
@@ -165,23 +175,6 @@ def notification_read(row: Notification) -> NotificationRead:
         scheduled_update_id=row.scheduled_update_id,
         recipient_id=row.recipient_id,
         created_by_id=row.created_by_id,
-    )
-
-
-def slot_read(row: UpdateSlot, booked: int) -> SlotRead:
-    """Окно и остаток мест: capacity минус уже занятые."""
-    remaining = max(row.capacity - booked, 0)
-    return SlotRead(
-        id=row.id,
-        slot_date=row.slot_date,
-        start_time=row.start_time,
-        end_time=row.end_time,
-        capacity=row.capacity,
-        booked=booked,
-        remaining=remaining,
-        is_active=row.is_active,
-        specialist_id=row.specialist_id,
-        specialist_name=row.specialist.full_name,
     )
 
 
@@ -201,7 +194,6 @@ def status_event_read(row: UpdateStatusHistory) -> StatusEventRead:
 def scheduled_update_read(row: ScheduledUpdate) -> ScheduledUpdateRead:
     """Заявка без истории."""
     installation = row.client_configuration
-    slot = row.slot
     return ScheduledUpdateRead(
         id=row.id,
         status=row.status,
@@ -218,10 +210,7 @@ def scheduled_update_read(row: ScheduledUpdate) -> ScheduledUpdateRead:
         source_version=row.source_version.version if row.source_version is not None else None,
         target_version_id=row.target_version_id,
         target_version=row.target_version.version if row.target_version is not None else None,
-        slot_id=row.slot_id,
-        slot_date=slot.slot_date if slot is not None else None,
-        slot_start=slot.start_time if slot is not None else None,
-        slot_end=slot.end_time if slot is not None else None,
+        scheduled_date=row.scheduled_date,
         requested_by_id=row.requested_by_id,
         requested_by_name=row.requested_by.full_name,
         assigned_specialist_id=row.assigned_specialist_id,
@@ -248,9 +237,9 @@ def update_brief(row: ScheduledUpdate) -> UpdateBrief:
         client_id=row.client_id,
         company_name=row.client.company_name,
         configuration_name=row.client_configuration.configuration.name,
-        slot_date=row.slot.slot_date if row.slot is not None else None,
+        initial_scheduled_date=row.initial_scheduled_date,
+        scheduled_date=row.scheduled_date,
         completed_at=row.completed_at,
-        created_at=row.created_at,
     )
 
 

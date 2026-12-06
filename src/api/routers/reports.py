@@ -62,7 +62,7 @@ async def updates(
     q: str | None = Query(default=None, max_length=255),
     export_format: ReportFormat = "json",
 ) -> UpdatesReport | Response:
-    """Сколько заявок запланировано и сколько выполнено, плюс сами строки."""
+    """План по первой назначенной дате и факт по дате завершения."""
     _validate_period(date_from, date_to)
     report = await updates_summary(session, date_from=date_from, date_to=date_to, q=q)
     return await _xlsx(report, "updates-plan-actual", q) if export_format == "xlsx" else report

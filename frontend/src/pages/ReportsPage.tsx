@@ -106,7 +106,7 @@ function ReportPanel<T>({ kind, load, children }: {
     <section className="panel" aria-busy={generation.pending}>
       <h2>{title}</h2>
       {isOutdated ? (
-        <p className="lede">За период выводятся базы, которые проверки отметили как устаревшие. Пустые даты покажут текущее состояние.</p>
+        <p className="lede">За период отчёт учитывает последнюю проверку каждой базы. Пустые даты покажут текущее состояние.</p>
       ) : null}
       <form className="toolbar" onSubmit={generate}>
         <Field label="С">
@@ -152,7 +152,7 @@ function PlanAndActual({ report }: { report: UpdatesReport }) {
         <div className="metric">
           <span>Запланировано</span>
           <b>{report.scheduled_count}</b>
-          <small>По назначенной дате</small>
+          <small>По первой дате записи</small>
         </div>
         <div className="metric">
           <span>Выполнено</span>
@@ -162,13 +162,13 @@ function PlanAndActual({ report }: { report: UpdatesReport }) {
       </div>
       <div className="split">
         <UpdateList title="Запланированные работы" items={report.scheduled} />
-        <UpdateList title="Выполненные работы" items={report.completed} completed />
+        <UpdateList title="Выполненные работы" items={report.completed} />
       </div>
     </>
   );
 }
 
-function UpdateList({ title, items, completed = false }: { title: string; items: UpdateBrief[]; completed?: boolean }) {
+function UpdateList({ title, items }: { title: string; items: UpdateBrief[] }) {
   return (
     <div>
       <h3>{title}</h3>
@@ -178,13 +178,12 @@ function UpdateList({ title, items, completed = false }: { title: string; items:
             <li className="entry" key={item.id}>
               <div>
                 <h3><Link to={`/updates/${item.id}`}>{item.company_name}</Link></h3>
-                <p>
-                  {item.configuration_name} · {
-                    completed && item.completed_at
-                      ? REPORT_DATE_TIME.format(new Date(item.completed_at))
-                      : formatDate(item.slot_date)
-                  }
-                </p>
+                <p>{item.configuration_name}</p>
+                {item.initial_scheduled_date ? <p>План на {formatDate(item.initial_scheduled_date)}</p> : null}
+                {item.scheduled_date && item.scheduled_date !== item.initial_scheduled_date ? (
+                  <p>Перенесено на {formatDate(item.scheduled_date)}</p>
+                ) : null}
+                {item.completed_at ? <p>Завершено {REPORT_DATE_TIME.format(new Date(item.completed_at))} МСК</p> : null}
               </div>
               <StatusPill status={item.status} />
             </li>
@@ -211,9 +210,10 @@ function UpdatedOrganizations({ report }: { report: UpdatedClientsReport }) {
                 <div>
                   <h3><Link to={`/updates/${update.scheduled_update_id}`}>{update.configuration_name}</Link></h3>
                   <p>
-                    {update.completed_at ? REPORT_DATE_TIME.format(new Date(update.completed_at)) : "Дата завершения не указана"}
+                    Завершено {REPORT_DATE_TIME.format(new Date(update.completed_at))} МСК
                     {update.assigned_specialist_name ? ` · ${update.assigned_specialist_name}` : ""}
                   </p>
+                  {update.scheduled_date ? <p>Назначено на {formatDate(update.scheduled_date)}</p> : null}
                 </div>
                 <p className="mono">{update.source_version ?? "—"} → {update.target_version ?? "—"}</p>
               </li>

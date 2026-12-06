@@ -121,7 +121,7 @@ export function LoginPage() {
                 <small className="demo-mail">{demo.email}</small>
               </button>
             ))}
-            <p className="login-note">Сверка установленных версий с релизом, письмо клиенту и окно записи.</p>
+            <p className="login-note">Сверка установленных версий с релизом и уведомление клиента об обновлении.</p>
             <p className={healthClass ? `health ${healthClass}` : "health"}>
               <i />
               {healthText}

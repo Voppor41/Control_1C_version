@@ -3,13 +3,12 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { UpdateStatus } from "../api/types";
 import { useAccess } from "../auth/session";
-import { formatDateTime, formatSlot } from "../lib/format";
+import { formatDate, formatDateTime } from "../lib/format";
 import { useAsync, useSubmit } from "../lib/hooks";
 import { NEXT_STATUS, statusAction, statusLabel } from "../lib/labels";
 import { useConfirm } from "../ui/confirm";
-import { SlotPicker } from "../ui/slot-picker";
 import { useToast } from "../ui/toast";
-import { Banner, Button, Crumbs, ErrorState, Field, PageHeader, SkeletonList, StatusPill, TextArea } from "../ui/ui";
+import { Banner, Button, Crumbs, ErrorState, Field, PageHeader, SkeletonList, StatusPill, TextArea, TextInput } from "../ui/ui";
 
 export function UpdatePage() {
   const { updateId = "" } = useParams();
@@ -18,7 +17,7 @@ export function UpdatePage() {
   const confirm = useConfirm();
   const submit = useSubmit();
   const [comment, setComment] = useState("");
-  const [slotId, setSlotId] = useState<string | null>(null);
+  const [date, setDate] = useState("");
   const [picking, setPicking] = useState(false);
   const detail = useAsync(() => api.getUpdate(updateId), [updateId]);
 
@@ -29,14 +28,12 @@ export function UpdatePage() {
   const row = detail.data;
   const history = [...row.status_history].sort((a, b) => a.changed_at.localeCompare(b.changed_at));
   const next = NEXT_STATUS[row.status];
-  const canEditSlot = canWrite && (row.status === "requested" || row.status === "scheduled");
+  const canEditDate = canWrite && (row.status === "requested" || row.status === "scheduled");
 
   async function change(status: UpdateStatus) {
     const hints: Partial<Record<UpdateStatus, string>> = {
       completed: "Установленная версия базы будет заменена на целевой релиз. Клиент получит уведомление.",
       cancelled: "Работа будет отменена, клиент получит уведомление.",
-      scheduled: "Клиент получит уведомление о дате. Нужно выбранное окно.",
-      requested: "Дата будет снята, обновление снова станет запросом.",
       in_progress: "Работа перейдёт в выполнение.",
     };
     const ok = await confirm({
@@ -56,13 +53,13 @@ export function UpdatePage() {
     }
   }
 
-  async function saveSlot() {
-    if (!slotId) {
-      toast.error(new Error("Выберите окно"));
+  async function saveDate() {
+    if (!date) {
+      toast.error(new Error("Выберите дату"));
       return;
     }
     const ok = await submit.run(async () => {
-      await api.patchUpdate(row.id, { slot_id: slotId, comment: comment.trim() || null });
+      await api.patchUpdate(row.id, { scheduled_date: date, comment: comment.trim() || null });
     });
     if (ok) {
       toast.success("Дата сохранена");
@@ -88,7 +85,7 @@ export function UpdatePage() {
       <PageHeader
         kicker={row.company_name}
         title={row.configuration_name}
-        lede={formatSlot(row.slot_date, row.slot_start, row.slot_end)}
+        lede={row.scheduled_date ? formatDate(row.scheduled_date) : "Дата не назначена"}
         actions={<StatusPill status={row.status} />}
       />
       {submit.error ? <Banner>{submit.error.detail}</Banner> : null}
@@ -106,7 +103,7 @@ export function UpdatePage() {
           <b>{row.assigned_specialist_name || "Не назначен"}</b>
         </div>
         <div>
-          <span>Запросил</span>
+          <span>Оформил запись</span>
           <b>{row.requested_by_name}</b>
         </div>
       </section>
@@ -144,15 +141,20 @@ export function UpdatePage() {
               <TextArea value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />
             </Field>
           ) : null}
-          {canEditSlot ? (
+          {canEditDate ? (
             <div className="stack" style={{ marginTop: 12 }}>
-              <Button tone="quiet" onClick={() => setPicking((value) => !value)}>
-                {picking ? "Скрыть даты" : row.slot_id ? "Перенести обновление" : "Назначить дату"}
+              <Button tone="quiet" onClick={() => {
+                setDate(row.scheduled_date ?? "");
+                setPicking(!picking);
+              }}>
+                {picking ? "Скрыть даты" : row.scheduled_date ? "Перенести обновление" : "Назначить дату"}
               </Button>
               {picking ? (
                 <>
-                  <SlotPicker value={slotId} onChange={setSlotId} />
-                  <Button onClick={saveSlot} disabled={submit.pending || !slotId}>
+                  <Field label="Дата обновления">
+                    <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+                  </Field>
+                  <Button onClick={saveDate} disabled={submit.pending || !date}>
                     Сохранить дату
                   </Button>
                 </>
@@ -165,8 +167,7 @@ export function UpdatePage() {
                 <Button
                   key={status}
                   tone={status === "cancelled" ? "danger" : "primary"}
-                  disabled={submit.pending || (status === "scheduled" && !row.slot_id)}
-                  title={status === "scheduled" && !row.slot_id ? "Сначала выберите окно" : undefined}
+                  disabled={submit.pending}
                   onClick={() => change(status)}
                 >
                   {statusAction(status)}

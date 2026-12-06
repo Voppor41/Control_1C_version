@@ -75,8 +75,8 @@ export function noteLabel(type: NotificationType): string {
 }
 
 export const NEXT_STATUS: Record<UpdateStatus, UpdateStatus[]> = {
-  requested: ["scheduled", "cancelled"],
-  scheduled: ["in_progress", "cancelled", "requested"],
+  requested: ["cancelled"],
+  scheduled: ["in_progress", "cancelled"],
   in_progress: ["completed", "cancelled"],
   completed: [],
   cancelled: [],

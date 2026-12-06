@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,11 +19,11 @@ from src.data.models import (
     Role,
     RoleCode,
     ScheduledUpdate,
-    UpdateSlot,
     UpdateStatus,
     UpdateStatusHistory,
     VersionCheck,
 )
+from src.services.common import REPORT_TIMEZONE
 
 logger = logging.getLogger(__name__)
 
@@ -291,14 +291,15 @@ async def seed_demo_data(session: AsyncSession) -> None:
         password=DEMO_PASSWORD["specialist@example.com"],
         role=specialist_role,
     )
-    await _ensure_employee(
+    manager = await _ensure_employee(
         session,
         key="user:manager",
         email="manager@example.com",
-        full_name="Алексей Орлов",
+        full_name="Софья Лане",
         password=DEMO_PASSWORD["manager@example.com"],
         role=manager_role,
     )
+    manager.full_name = "Софья Лане"
 
     # Ромашка отстаёт от каталога — на ней проверяют уведомление и запись на дату.
     romashka = await _ensure_client(
@@ -394,41 +395,21 @@ async def seed_demo_data(session: AsyncSession) -> None:
         client_id=romashka.id,
     )
 
-    today = date.today()
-    for offset in range(1, 8):
-        slot_date = today + timedelta(days=offset)
-        for start_hour, end_hour in ((10, 12), (14, 16)):
-            start = time(start_hour, 0)
-            exists = await session.scalar(
-                select(UpdateSlot.id).where(
-                    UpdateSlot.specialist_id == specialist.id,
-                    UpdateSlot.slot_date == slot_date,
-                    UpdateSlot.start_time == start,
-                )
-            )
-            if exists is not None:
-                continue
-            session.add(
-                UpdateSlot(
-                    id=demo_id(f"slot:{slot_date.isoformat()}:{start_hour}"),
-                    slot_date=slot_date,
-                    start_time=start,
-                    end_time=time(end_hour, 0),
-                    capacity=1,
-                    is_active=True,
-                    specialist_id=specialist.id,
-                )
-            )
-
     # Уже выполненное обновление Василька нужно отчёту руководителя до любых действий в интерфейсе.
     update_id = demo_id("update:vasilek:zup")
     scheduled = await session.get(ScheduledUpdate, update_id)
     if scheduled is None:
         completed_at = datetime.now(timezone.utc) - timedelta(days=2)
+        booked_at = completed_at - timedelta(days=1)
+        work_date = completed_at.astimezone(REPORT_TIMEZONE).date()
         scheduled = ScheduledUpdate(
             id=update_id,
             status=UpdateStatus.COMPLETED,
             comment="Демонстрационное выполненное обновление",
+            created_at=booked_at,
+            updated_at=completed_at,
+            initial_scheduled_date=work_date,
+            scheduled_date=work_date,
             completed_at=completed_at,
             client_id=vasilek.id,
             client_configuration_id=vasilek_zup.id,
@@ -444,15 +425,15 @@ async def seed_demo_data(session: AsyncSession) -> None:
                 UpdateStatusHistory(
                     id=demo_id("hist:vasilek:requested"),
                     old_status=None,
-                    new_status=UpdateStatus.REQUESTED,
-                    comment="Клиент запросил обновление",
-                    changed_at=completed_at - timedelta(days=1),
+                    new_status=UpdateStatus.SCHEDULED,
+                    comment="Назначено демонстрационное обновление",
+                    changed_at=booked_at,
                     scheduled_update_id=scheduled.id,
                     changed_by_employee_id=specialist.id,
                 ),
                 UpdateStatusHistory(
                     id=demo_id("hist:vasilek:completed"),
-                    old_status=UpdateStatus.REQUESTED,
+                    old_status=UpdateStatus.SCHEDULED,
                     new_status=UpdateStatus.COMPLETED,
                     comment="Обновление выполнено",
                     changed_at=completed_at,
@@ -461,6 +442,12 @@ async def seed_demo_data(session: AsyncSession) -> None:
                 ),
             ]
         )
+    elif scheduled.completed_at is not None and scheduled.initial_scheduled_date is None and scheduled.scheduled_date is None:
+        # У старой демонстрационной записи была только дата завершения.
+        work_date = scheduled.completed_at.astimezone(REPORT_TIMEZONE).date()
+        scheduled.initial_scheduled_date = scheduled.scheduled_date = work_date
+        if scheduled.created_at > scheduled.completed_at:
+            scheduled.created_at = scheduled.completed_at - timedelta(days=1)
 
     check_id = demo_id("check:romashka:bp")
     if await session.get(VersionCheck, check_id) is None:
@@ -487,7 +474,7 @@ async def seed_demo_data(session: AsyncSession) -> None:
                 message=(
                     "Конфигурация «Бухгалтерия предприятия» (romashka_bp): "
                     "установлена версия 3.0.150, актуальная 3.0.175. "
-                    "Когда специалист назначит дату, вы получите уведомление."
+                    "Необходимо обновить конфигурацию."
                 ),
                 is_read=False,
                 recipient_id=portal.id,

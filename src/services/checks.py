@@ -113,7 +113,7 @@ async def outdated_report(
     date_from: date | None = None,
     date_to: date | None = None,
 ) -> OutdatedReport:
-    """Без дат — живое сравнение; за период — последнее отставание, зафиксированное проверкой."""
+    """Без дат — живое сравнение; за период — состояние по последней проверке."""
     current_version = aliased(ConfigurationVersion)
     installed_version = aliased(ConfigurationVersion)
     stmt = (
@@ -129,15 +129,13 @@ async def outdated_report(
                 VersionCheck.installed_version_id,
                 VersionCheck.actual_version_id,
                 VersionCheck.checked_at,
+                VersionCheck.is_outdated,
                 func.row_number().over(
                     partition_by=VersionCheck.client_configuration_id,
                     order_by=(VersionCheck.checked_at.desc(), VersionCheck.id.desc()),
                 ).label("position"),
             )
-            .where(
-                VersionCheck.is_outdated.is_(True),
-                *report_timestamp_bounds(VersionCheck.checked_at, date_from, date_to),
-            )
+            .where(*report_timestamp_bounds(VersionCheck.checked_at, date_from, date_to))
             .subquery()
         )
         stmt = (
@@ -145,6 +143,7 @@ async def outdated_report(
             .join(checks, and_(checks.c.client_configuration_id == ClientConfiguration.id, checks.c.position == 1))
             .join(installed_version, installed_version.id == checks.c.installed_version_id)
             .join(current_version, current_version.id == checks.c.actual_version_id)
+            .where(checks.c.is_outdated.is_(True))
         )
     else:
         stmt = (

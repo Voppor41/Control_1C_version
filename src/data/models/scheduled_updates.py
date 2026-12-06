@@ -1,10 +1,10 @@
 """Заявка на обновление, выбранное окно и история смены статуса."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,6 +53,8 @@ class ScheduledUpdate(TimestampMixin, Base):
     )
     comment: Mapped[Optional[str]] = mapped_column(Text)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), index=True)
+    scheduled_date: Mapped[Optional[date]] = mapped_column(Date, index=True)
+    initial_scheduled_date: Mapped[Optional[date]] = mapped_column(Date, index=True)
     client_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("clients.id", ondelete="CASCADE"),

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { NotificationType } from "../api/types";
@@ -55,7 +54,7 @@ export function NotificationsPage() {
         title="Уведомления"
         lede={
           isClient
-            ? "Дата и время обновления указаны в уведомлении от сопровождения."
+            ? "Здесь специалист сообщает, какие базы нужно обновить и на какую дату назначена работа."
             : "Рассылка клиенту. Пустой текст при выбранной базе Верконт заполнит сам."
         }
         actions={
@@ -92,7 +91,7 @@ export function NotificationsPage() {
           hasData={Boolean(list.data)}
           onRetry={list.reload}
           isEmpty={list.data?.items.length === 0}
-          empty={<EmptyState title="Писем нет" text="Когда специалист назначит дату обновления, уведомление появится здесь." />}
+          empty={<EmptyState title="Писем нет" text="Здесь появятся сообщения об обновлениях ваших баз." />}
         >
           <p className="meta" style={{ marginBottom: 8 }}>
             Непрочитанных: {list.data?.unread ?? 0}
@@ -111,11 +110,6 @@ export function NotificationsPage() {
                 </div>
                 <span className={note.is_read ? "pill muted" : "pill warn"}>{note.is_read ? "Прочитано" : noteLabel(note.type)}</span>
                 <div className="entry-actions">
-                  {!isClient && note.scheduled_update_id ? (
-                    <Link className="btn btn-quiet btn-sm" to={`/updates/${note.scheduled_update_id}`}>
-                      Обновление
-                    </Link>
-                  ) : null}
                   {!note.is_read && user?.id === note.recipient_id ? (
                     <Button size="sm" tone="quiet" onClick={() => mark(note.id)}>
                       Прочитано

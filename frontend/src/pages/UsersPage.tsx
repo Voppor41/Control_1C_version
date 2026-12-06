@@ -291,6 +291,7 @@ function UserDialog({
           {form.role === "client" ? (
             <div className="span-2">
               <ClientSelect
+                label="Организация клиента"
                 value={form.client_id}
                 onChange={(id) => set("client_id", id)}
                 error={submit.error?.fieldErrors.client_id}

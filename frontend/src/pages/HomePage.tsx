@@ -5,15 +5,13 @@ import type {
   NotificationList,
   OutdatedReport,
   Page,
-  ScheduledUpdateRead,
-  UpdatesReport,
   UpdatedClientsReport,
 } from "../api/types";
 import { useAuth } from "../auth/session";
-import { formatSlot, formatToday, plural } from "../lib/format";
+import { formatToday, plural } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import { Icon, type IconName } from "../ui/icons";
-import { EmptyState, ErrorState, PageHeader, SkeletonList, StatusPill, VersionPair } from "../ui/ui";
+import { EmptyState, ErrorState, PageHeader, SkeletonList, VersionPair } from "../ui/ui";
 
 type HomeData =
   | {
@@ -22,11 +20,9 @@ type HomeData =
       configTotal: number;
       outdated: Page<ClientConfigurationRead>;
       notes: NotificationList;
-      updates: Page<ScheduledUpdateRead>;
     }
   | {
       kind: "manager";
-      summary: UpdatesReport;
       outdated: OutdatedReport;
       updated: UpdatedClientsReport;
     }
@@ -42,12 +38,11 @@ export function HomePage() {
   const role = user?.role;
   const state = useAsync(async (): Promise<HomeData> => {
     if (role === "manager") {
-      const [summary, outdated, updated] = await Promise.all([
-        api.reportUpdates(),
+      const [outdated, updated] = await Promise.all([
         api.reportOutdated(),
         api.reportUpdatedClients(),
       ]);
-      return { kind: "manager", summary, outdated, updated };
+      return { kind: "manager", outdated, updated };
     }
     if (role === "client") {
       const [installations, outdated, notes] = await Promise.all([
@@ -57,12 +52,11 @@ export function HomePage() {
       ]);
       return { kind: "client", installations, outdatedTotal: outdated.total, notes };
     }
-    const [clients, configurations, outdated, notes, updates] = await Promise.all([
+    const [clients, configurations, outdated, notes] = await Promise.all([
       api.listClients({ limit: 1 }),
       api.listConfigurations({ limit: 1 }),
       api.listInstallations({ outdated: true, limit: 6 }),
       api.listNotifications({ limit: 1 }),
-      api.listUpdates({ limit: 6 }),
     ]);
     return {
       kind: "staff",
@@ -70,7 +64,6 @@ export function HomePage() {
       configTotal: configurations.total,
       outdated,
       notes,
-      updates,
     };
   }, [role]);
 
@@ -124,53 +117,36 @@ function StaffHome({ data }: { data: Extract<HomeData, { kind: "staff" }> }) {
         <OverviewMetric to="/clients" icon="building" label="Клиенты" value={data.clientsTotal} />
         <OverviewMetric to="/configurations" icon="book" label="Конфигурации" value={data.configTotal} />
       </section>
-      <div className="split">
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Базы, которым нужно обновление</h2>
-            <Link to="/installations?outdated=1">Все устаревшие базы</Link>
-          </div>
-          {data.outdated.items.length === 0 ? (
-            <EmptyState title="Всё актуально" text="Среди установок нет баз старше текущего релиза." />
-          ) : (
-            <ul className="entries">
-              {data.outdated.items.map((item) => (
-                <li className="entry" key={item.id}>
-                  <div>
-                    <h3>
-                      <Link to={`/clients/${item.client_id}`}>{item.company_name}</Link>
-                    </h3>
-                    <p>
-                      {item.configuration_name}
-                      {item.infobase_name ? ` · ${item.infobase_name}` : ""}
-                    </p>
-                  </div>
-                  <VersionPair
-                    installed={item.installed_version}
-                    current={item.current_version}
-                    outdated={item.is_outdated}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Последние заявки</h2>
-            <Link to="/updates">Все обновления</Link>
-          </div>
-          {data.updates.items.length === 0 ? (
-            <EmptyState title="Очередь пуста" text="Запросов и назначенных работ пока нет." />
-          ) : (
-            <ul className="entries">
-              {data.updates.items.map((item) => (
-                <UpdateRow key={item.id} item={item} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Базы, которым нужно обновление</h2>
+          <Link to="/installations?outdated=1">Все устаревшие базы</Link>
+        </div>
+        {data.outdated.items.length === 0 ? (
+          <EmptyState title="Всё актуально" text="Среди установок нет баз старше текущего релиза." />
+        ) : (
+          <ul className="entries">
+            {data.outdated.items.map((item) => (
+              <li className="entry" key={item.id}>
+                <div>
+                  <h3>
+                    <Link to={`/clients/${item.client_id}`}>{item.company_name}</Link>
+                  </h3>
+                  <p>
+                    {item.configuration_name}
+                    {item.infobase_name ? ` · ${item.infobase_name}` : ""}
+                  </p>
+                </div>
+                <VersionPair
+                  installed={item.installed_version}
+                  current={item.current_version}
+                  outdated={item.is_outdated}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
@@ -180,14 +156,9 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
     <>
       <section className="metrics">
         <Link className="metric" to="/reports">
-          <span>В плане</span>
-          <b>{data.summary.planned_count}</b>
-          <small>запрошено, назначено, в работе</small>
-        </Link>
-        <Link className="metric" to="/reports">
           <span>Выполнено</span>
-          <b>{data.summary.completed_count}</b>
-          <small>{plural(data.updated.total_updates, "обновление", "обновления", "обновлений")} в истории</small>
+          <b>{data.updated.total_updates}</b>
+          <small>Обновления в истории</small>
         </Link>
         <Link className="metric" to="/reports">
           <span>Клиенты с устаревшими базами</span>
@@ -197,64 +168,31 @@ function ManagerHome({ data }: { data: Extract<HomeData, { kind: "manager" }> })
             {plural(data.outdated.total_configurations, "база", "базы", "баз")}
           </small>
         </Link>
-        <Link className="metric" to="/reports">
-          <span>Отменено</span>
-          <b>{data.summary.cancelled_count}</b>
-          <small>не дошли до релиза</small>
-        </Link>
       </section>
-      <div className="split">
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Обновления в работе и в плане</h2>
-            <Link to="/reports">Открыть отчёт</Link>
-          </div>
-          {data.summary.planned.length === 0 ? (
-            <EmptyState title="План пуст" text="Нет запрошенных, назначенных или идущих обновлений." />
-          ) : (
-            <ul className="entries">
-              {data.summary.planned.slice(0, 6).map((item) => (
-                <li className="entry" key={item.id}>
-                  <div>
-                    <h3>
-                      <Link to={`/updates/${item.id}`}>{item.company_name}</Link>
-                    </h3>
-                    <p>
-                      {item.configuration_name}
-                      {item.slot_date ? ` · ${formatSlot(item.slot_date, null, null)}` : ""}
-                    </p>
-                  </div>
-                  <StatusPill status={item.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Клиенты с устаревшими базами</h2>
-          </div>
-          {data.outdated.clients.length === 0 ? (
-            <EmptyState title="Отстающих нет" text="Все учтённые базы на текущем релизе." />
-          ) : (
-            <ul className="entries">
-              {data.outdated.clients.slice(0, 6).map((client) => (
-                <li className="entry" key={client.client_id}>
-                  <div>
-                    <h3>
-                      <Link to={`/clients/${client.client_id}`}>{client.company_name}</Link>
-                    </h3>
-                    <p>
-                      {client.configurations.map((row) => `${row.configuration_name} ${row.installed_version}`).join(", ")}
-                    </p>
-                  </div>
-                  <span className="pill bad">{client.configurations.length}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Клиенты с устаревшими базами</h2>
+        </div>
+        {data.outdated.clients.length === 0 ? (
+          <EmptyState title="Отстающих нет" text="Все учтённые базы на текущем релизе." />
+        ) : (
+          <ul className="entries">
+            {data.outdated.clients.slice(0, 6).map((client) => (
+              <li className="entry" key={client.client_id}>
+                <div>
+                  <h3>
+                    <Link to={`/clients/${client.client_id}`}>{client.company_name}</Link>
+                  </h3>
+                  <p>
+                    {client.configurations.map((row) => `${row.configuration_name} ${row.installed_version}`).join(", ")}
+                  </p>
+                </div>
+                <span className="pill bad">{client.configurations.length}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
@@ -332,21 +270,5 @@ function ClientHome({ data }: { data: Extract<HomeData, { kind: "client" }> }) {
         </section>
       </div>
     </>
-  );
-}
-
-function UpdateRow({ item }: { item: ScheduledUpdateRead }) {
-  return (
-    <li className="entry">
-      <div>
-        <h3>
-          <Link to={`/updates/${item.id}`}>{item.configuration_name}</Link>
-        </h3>
-        <p>
-          {item.company_name} · {formatSlot(item.slot_date, item.slot_start, item.slot_end)}
-        </p>
-      </div>
-      <StatusPill status={item.status} />
-    </li>
   );
 }

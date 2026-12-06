@@ -14,8 +14,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from calendar import monthrange
-from datetime import date, datetime, time as clock, timedelta
+from datetime import datetime, timedelta
 from io import BytesIO
 from urllib.parse import urlencode
 from xml.etree import ElementTree
@@ -117,7 +116,6 @@ def main() -> None:
         "/api/version-checks/run",
         "/api/version-checks/outdated",
         "/api/notifications",
-        "/api/update-slots/dates",
         "/api/scheduled-updates",
         "/api/reports/updated-clients",
         "/api/reports/updates",
@@ -125,6 +123,9 @@ def main() -> None:
     ):
         if path not in spec["paths"]:
             raise SmokeError(f"openapi missing {path}")
+    for path in ("/api/update-slots", "/api/update-slots/dates"):
+        if path in spec["paths"]:
+            raise SmokeError(f"obsolete planning endpoint: {path}")
     docs = urllib.request.Request(BASE + "/docs")
     with urllib.request.urlopen(docs, timeout=30) as response:
         if response.status != 200:
@@ -135,6 +136,9 @@ def main() -> None:
     admin = login("admin@example.com", "admin123")
     specialist = login("specialist@example.com", "specialist123")
     manager = login("manager@example.com", "manager123")
+    manager_profile = request("GET", "/api/auth/me", manager)
+    if manager_profile["full_name"] != "Софья Лане":
+        raise SmokeError(manager_profile)
     client = login("client@example.com", "client123")
     me = request("GET", "/api/auth/me", client)
     if me["role"] != "client":
@@ -144,7 +148,8 @@ def main() -> None:
     request("POST", "/api/users", client, {"full_name": "X", "email": "x@example.com", "password": "secret12", "role": "client"}, expected=403)
     request("POST", "/api/users", specialist, {"full_name": "X", "email": "x@example.com", "password": "secret12", "role": "specialist"}, expected=403)
     request("POST", "/api/clients", manager, {"company_name": "Nope", "phone": "+70000000000", "email": "nope@example.com"}, expected=403)
-    request("GET", "/api/reports/updates", client, expected=403)
+    request("POST", "/api/clients", specialist, {"company_name": "Nope", "phone": "+70000000000", "email": "nope@example.com"}, expected=403)
+    request("GET", "/api/reports/outdated-clients", client, expected=403)
     ok("role guards")
 
     users = request("GET", "/api/users?" + urlencode({"q": "Мария", "role": "specialist"}), admin)
@@ -168,42 +173,52 @@ def main() -> None:
     ok("1.2–1.4 demo clients and configurations")
 
     company = f"ООО Проверка {STAMP}"
+    specialist_profile = request("GET", "/api/auth/me", specialist)
+    company_payload = {
+        "company_name": company,
+        "phone": f"+7{STAMP % 10_000_000_000:010d}",
+        "email": f"smoke-co-{STAMP}@example.com",
+    }
+    for token in (admin, manager, client):
+        profile = request("GET", "/api/auth/me", token)
+        request("POST", "/api/clients", admin, {**company_payload, "responsible_employee_id": profile["id"]}, expected=422)
     created_client = request(
         "POST",
         "/api/clients",
-        specialist,
-        {
-            "company_name": company,
-            "phone": f"+7{STAMP}",
-            "email": f"smoke-co-{STAMP}@example.com",
-        },
+        admin,
+        {**company_payload, "responsible_employee_id": specialist_profile["id"]},
         expected=201,
     )
+    if created_client["responsible_employee_id"] != specialist_profile["id"]:
+        raise SmokeError(created_client)
+    client_path = f"/api/clients/{created_client['id']}"
+    request("PATCH", client_path, specialist, {"responsible_employee_id": manager_profile["id"]}, expected=422)
+    cleared = request("PATCH", client_path, specialist, {"responsible_employee_id": None})
+    if cleared["responsible_employee_id"] is not None:
+        raise SmokeError(cleared)
+    restored = request("PATCH", client_path, admin, {"responsible_employee_id": specialist_profile["id"]})
+    if restored["responsible_employee_id"] != specialist_profile["id"]:
+        raise SmokeError(restored)
     blank = request(
         "POST",
         "/api/clients",
         admin,
         {
             "company_name": f"ООО Пустая {STAMP}",
-            "phone": f"+8{STAMP}",
+            "phone": f"+7{(STAMP + 5_000_000_000) % 10_000_000_000:010d}",
             "email": f"blank-{STAMP}@example.com",
         },
         expected=201,
     )
-    portal = request(
-        "POST",
-        "/api/users",
-        admin,
-        {
-            "full_name": f"Клиент {STAMP}",
-            "email": f"smoke-{STAMP}@example.com",
-            "password": "smoke12345",
-            "role": "client",
-            "client_id": created_client["id"],
-        },
-        expected=201,
-    )
-    if portal["role"] != "client" or portal["client_id"] != created_client["id"]:
+    client_user = {
+        "full_name": f"Клиент {STAMP}",
+        "email": f"smoke-{STAMP}@example.com",
+        "password": "smoke12345",
+        "role": "client",
+    }
+    request("POST", "/api/users", admin, client_user, expected=422)
+    portal = request("POST", "/api/users", admin, {**client_user, "client_id": created_client["id"]}, expected=201)
+    if portal["role"] != "client" or portal["client_id"] != created_client["id"] or portal["client_name"] != company:
         raise SmokeError(portal)
     configuration = request(
         "POST",
@@ -270,6 +285,16 @@ def main() -> None:
     demo_outdated = request("GET", "/api/version-checks/outdated?" + urlencode({"q": "Ромашка"}), specialist)
     if demo_outdated["total_clients"] < 1:
         raise SmokeError(demo_outdated)
+    original_check = run["created"][0]
+    check_day = datetime.fromisoformat(original_check["checked_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
+    check_filter = urlencode({"q": company, "date_from": check_day, "date_to": check_day})
+    historical_path = f"/api/reports/outdated-clients?{check_filter}"
+    historical = request("GET", historical_path, manager)
+    if historical["total_configurations"] != 1:
+        raise SmokeError(historical)
+    snapshot = historical["clients"][0]["configurations"][0]
+    if snapshot["checked_at"] != original_check["checked_at"] or snapshot["installed_version"] != "1.0.0":
+        raise SmokeError(snapshot)
     ok("2.2 clients needing an update")
 
     notes = request(
@@ -281,6 +306,8 @@ def main() -> None:
     )
     if len(notes) != 1 or notes[0]["type"] != "update_available":
         raise SmokeError(notes)
+    if "Необходимо обновить конфигурацию." not in notes[0]["message"] or notes[0]["scheduled_update_id"] is not None:
+        raise SmokeError(notes)
     portal_token = login(f"smoke-{STAMP}@example.com", "smoke12345")
     inbox = request("GET", "/api/notifications", portal_token)
     if inbox["unread"] < 1 or not any(item["id"] == notes[0]["id"] for item in inbox["items"]):
@@ -290,102 +317,51 @@ def main() -> None:
         raise SmokeError(read)
     ok("3.1–3.3 notification delivered to the client")
 
-    slot_day = date.today() + timedelta(days=30 + (STAMP % 400))
-    hour = 8 + (STAMP % 9)
-    minute = (STAMP // 9) % 60
-    second = (STAMP // 500) % 60
-    start = clock(hour, minute, second)
-    end = clock(hour + 1, minute, second)
-    slot = request(
-        "POST",
-        "/api/update-slots",
-        specialist,
-        {
-            "slot_date": slot_day.isoformat(),
-            "start_time": start.isoformat(),
-            "end_time": end.isoformat(),
-            "capacity": 1,
-        },
-        expected=201,
-    )
-    dates = request(
-        "GET",
-        "/api/update-slots/dates?" + urlencode({"date_from": slot_day.isoformat(), "date_to": slot_day.isoformat()}),
-        specialist,
-    )
-    if not any(item["slot_date"] == slot_day.isoformat() for item in dates):
-        raise SmokeError(dates)
-    ok("4.1 available dates")
-
-    for path in ("/api/update-slots", "/api/update-slots/dates", f"/api/update-slots/{slot['id']}", "/api/scheduled-updates"):
-        request("GET", path, portal_token, expected=403)
-    for body in ({"client_configuration_id": installation["id"]}, {
-        "client_configuration_id": installation["id"], "slot_id": slot["id"],
-    }):
-        request("POST", "/api/scheduled-updates", portal_token, body, expected=403)
-    pending = request(
-        "POST",
-        "/api/scheduled-updates",
-        specialist,
-        {"client_configuration_id": installation["id"], "comment": "smoke"},
-        expected=201,
-    )
-    if pending["status"] != "requested" or pending["slot_id"] is not None:
-        raise SmokeError(pending)
-    update_path = f"/api/scheduled-updates/{pending['id']}"
+    today = datetime.now(ZoneInfo("Europe/Moscow")).date()
+    plan_date = today + timedelta(days=2)
+    new_date = plan_date + timedelta(days=1)
+    schedule_endpoint = "/api/scheduled-updates"
+    booking = {"client_configuration_id": installation["id"], "scheduled_date": plan_date.isoformat()}
+    request("POST", schedule_endpoint, portal_token, booking, expected=403)
+    request("POST", schedule_endpoint, manager, booking, expected=403)
+    request("POST", schedule_endpoint, specialist, {"client_configuration_id": installation["id"]}, expected=422)
+    request("POST", schedule_endpoint, specialist, {**booking, "scheduled_date": f"{plan_date}T00:00:00"}, expected=422)
+    booked = request("POST", schedule_endpoint, specialist, booking, expected=201)
+    update_path = f"{schedule_endpoint}/{booked['id']}"
+    if booked["scheduled_date"] != str(plan_date) or booked["status"] != "scheduled":
+        raise SmokeError(booked)
+    request("POST", schedule_endpoint, specialist, booking, expected=409)
     request("GET", update_path, portal_token, expected=403)
-    request("PATCH", update_path, portal_token, {"slot_id": slot["id"]}, expected=403)
-    booked = request("PATCH", update_path, specialist, {"slot_id": slot["id"]})
-    if booked["status"] != "scheduled" or booked["slot_date"] != slot_day.isoformat():
-        raise SmokeError(booked)
-    if not booked["status_history"]:
-        raise SmokeError(booked)
+    request("PATCH", update_path, portal_token, {"scheduled_date": str(new_date)}, expected=403)
+    plan_path = "/api/reports/updates?" + urlencode({"q": company, "date_from": plan_date, "date_to": plan_date})
+    report_path = "/api/reports/updates?" + urlencode({"q": company})
+    initial_plan = request("GET", plan_path, manager)
+    if (initial_plan["scheduled_count"], initial_plan["completed_count"]) != (1, 0):
+        raise SmokeError(initial_plan)
+
+    moved = request("PATCH", update_path, specialist, {"scheduled_date": str(new_date)})
+    if moved["scheduled_date"] != str(new_date):
+        raise SmokeError(moved)
+    moved_plan = request("GET", plan_path, manager)["scheduled"][0]
+    if (moved_plan["initial_scheduled_date"], moved_plan["scheduled_date"]) != (str(plan_date), str(new_date)):
+        raise SmokeError(moved_plan)
     inbox = request("GET", "/api/notifications?type=update_scheduled", portal_token)
-    if not any(
-        note["scheduled_update_id"] == booked["id"]
-        and f"{slot_day:%d.%m.%Y} {start:%H:%M}–{end:%H:%M}" in note["message"]
-        for note in inbox["items"]
-    ):
+    if not any(note["scheduled_update_id"] == booked["id"] and note["message"].endswith(f"{new_date:%d.%m.%Y}.")
+               for note in inbox["items"]):
         raise SmokeError(inbox)
-    ok("4.2 specialist assigns the date and client sees it in a notification")
-
-    planned = request(
-        "GET",
-        "/api/scheduled-updates?" + urlencode({"status": "scheduled", "q": company}),
-        specialist,
-    )
-    if planned["total"] < 1:
-        raise SmokeError(planned)
-    detail = request("GET", f"/api/scheduled-updates/{booked['id']}", specialist)
-    if detail["company_name"] != company:
-        raise SmokeError(detail)
-    ok("4.3 staff list and view")
-
-    progress = request(
-        "PATCH",
-        f"/api/scheduled-updates/{booked['id']}/status",
-        specialist,
-        {"status": "in_progress"},
-    )
-    if progress["status"] != "in_progress":
-        raise SmokeError(progress)
-    done = request(
-        "PATCH",
-        f"/api/scheduled-updates/{booked['id']}/status",
-        specialist,
-        {"status": "completed", "comment": "установлено"},
-    )
-    if done["status"] != "completed" or done["target_version"] != "1.0.1":
+    request("PATCH", f"{update_path}/status", specialist, {"status": "in_progress"})
+    done = request("PATCH", f"{update_path}/status", specialist, {"status": "completed"})
+    if done["status"] != "completed" or not done["completed_at"]:
         raise SmokeError(done)
-    if not any(item["new_status"] == "completed" for item in done["status_history"]):
-        raise SmokeError(done)
-    request(
-        "PATCH",
-        f"/api/scheduled-updates/{booked['id']}/status",
-        specialist,
-        {"status": "requested"},
-        expected=409,
-    )
+    stable_plan = request("GET", plan_path, manager)
+    if (stable_plan["scheduled_count"], stable_plan["completed_count"]) != (1, 0):
+        raise SmokeError(stable_plan)
+    plan_and_actual = request("GET", report_path, manager)
+    if (plan_and_actual["scheduled_count"], plan_and_actual["completed_count"]) != (1, 1):
+        raise SmokeError(plan_and_actual)
+    check_excel(report_path, manager, {"B6": "1", "B7": "1"}, company)
+    request("GET", report_path, portal_token, expected=403)
+
     refreshed = request("GET", f"/api/client-configurations/{installation['id']}", specialist)
     if refreshed["is_outdated"] is not False or refreshed["installed_version"] != "1.0.1":
         raise SmokeError(refreshed)
@@ -398,75 +374,46 @@ def main() -> None:
     )
     if again["created"][0]["is_outdated"] is not False:
         raise SmokeError(again)
-    inbox = request("GET", "/api/notifications?" + urlencode({"type": "update_completed"}), portal_token)
-    if inbox["total"] < 1:
-        raise SmokeError(inbox)
-    ok("4.4 status changes and installed version advanced")
+    ok("date-only booking, staff permissions, stable plan, completion and recheck")
 
-    completion_day = datetime.fromisoformat(done["completed_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
-    month_from = completion_day.replace(day=1)
-    month_to = completion_day.replace(day=monthrange(completion_day.year, completion_day.month)[1])
-    month_filter = urlencode({"q": company, "date_from": month_from, "date_to": month_to})
-    updated_path = f"/api/reports/updated-clients?{month_filter}"
+    updated_path = "/api/reports/updated-clients?" + urlencode({"q": "Василёк"})
     updated = request("GET", updated_path, manager)
-    if updated["total_clients"] != 1 or updated["clients"][0]["updates"][0]["target_version"] != "1.0.1":
+    if updated["total_clients"] != 1 or updated["clients"][0]["updates"][0]["target_version"] != "3.1.32":
         raise SmokeError(updated)
-    demo_updated = request("GET", "/api/reports/updated-clients?" + urlencode({"q": "Василёк"}), manager)
-    if demo_updated["total_updates"] < 1:
-        raise SmokeError(demo_updated)
-    ok("5.1 clients whose configurations were updated")
+    demo_update = updated["clients"][0]["updates"][0]
+    demo_day = datetime.fromisoformat(demo_update["completed_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
+    demo_filter = urlencode({"q": "Василёк", "date_from": demo_day, "date_to": demo_day})
+    demo_plan = request("GET", f"/api/reports/updates?{demo_filter}", manager)
+    if not any(item["id"] == demo_update["scheduled_update_id"] for item in demo_plan["scheduled"]):
+        raise SmokeError(demo_plan)
+    ok("completed update history")
 
-    summary = request("GET", "/api/reports/updates", manager)
-    expected_planned = (
-        summary["by_status"]["requested"]
-        + summary["by_status"]["scheduled"]
-        + summary["by_status"]["in_progress"]
-    )
-    if summary["planned_count"] != expected_planned or summary["completed_count"] < 1:
-        raise SmokeError(summary)
-    if not any(item["company_name"] == company for item in summary["completed"]):
-        raise SmokeError(summary)
-    completed_month = request("GET", f"/api/reports/updates?{month_filter}", manager)
-    if completed_month["scheduled_count"] != int(month_from <= slot_day <= month_to) or completed_month["completed_count"] != 1:
-        raise SmokeError(completed_month)
-    slot_filter = urlencode({"q": company, "date_from": slot_day, "date_to": slot_day})
-    slot_path = f"/api/reports/updates?{slot_filter}"
-    on_schedule = request("GET", slot_path, manager)
-    if on_schedule["scheduled_count"] != 1 or on_schedule["completed_count"] != 0:
-        raise SmokeError(on_schedule)
     head_outdated = request("GET", "/api/reports/outdated-clients?" + urlencode({"q": "Ромашка"}), manager)
     if head_outdated["total_clients"] < 1:
         raise SmokeError(head_outdated)
     gone = request("GET", "/api/reports/outdated-clients?" + urlencode({"q": company}), manager)
     if gone["total_clients"] != 0:
         raise SmokeError(gone)
-    original_check = run["created"][0]
-    check_day = datetime.fromisoformat(original_check["checked_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
-    check_filter = urlencode({"q": company, "date_from": check_day, "date_to": check_day})
-    historical_path = f"/api/reports/outdated-clients?{check_filter}"
-    historical = request("GET", historical_path, manager)
-    if historical["total_configurations"] != 1:
-        raise SmokeError(historical)
-    snapshot = historical["clients"][0]["configurations"][0]
-    if snapshot["checked_at"] != original_check["checked_at"] or snapshot["installed_version"] != "1.0.0":
-        raise SmokeError(snapshot)
+    last_check_day = datetime.fromisoformat(again["created"][0]["checked_at"]).astimezone(ZoneInfo("Europe/Moscow")).date()
+    latest_filter = urlencode({"q": company, "date_from": check_day, "date_to": last_check_day})
+    latest_report = request("GET", f"/api/reports/outdated-clients?{latest_filter}", manager)
+    if latest_report["total_configurations"] != 0:
+        raise SmokeError(latest_report)
     earlier = urlencode({"q": company, "date_to": check_day - timedelta(days=1)})
     for kind in ("updated-clients", "outdated-clients"):
         previous = request("GET", f"/api/reports/{kind}?{earlier}", manager)
         if previous["total_clients"] != 0:
             raise SmokeError(previous)
         request("GET", f"/api/reports/{kind}?date_from=2025-02-01&date_to=2025-01-01", manager, expected=422)
-    ok("5.2 completed vs planned, and the head's outdated list")
-    check_excel(slot_path, manager, {"B6": "1", "B7": "0"}, company)
-    check_excel(updated_path, manager, {"B6": "1"}, company)
+    ok("current and historical outdated bases")
+    check_excel(updated_path, manager, {}, "Василёк")
     check_excel("/api/reports/outdated-clients?" + urlencode({"q": "Ромашка"}), manager, {}, "Ромашка")
     check_excel(historical_path, manager, {}, f"Период с {check_day:%d.%m.%Y} по {check_day:%d.%m.%Y}")
-    request("GET", "/api/reports/updates?format=xlsx", client, expected=403)
+    request("GET", "/api/reports/outdated-clients?format=xlsx", client, expected=403)
     ok("5.3 Excel exports and permissions")
 
     request("DELETE", f"/api/clients/{blank['id']}", admin, expected=204)
-    request("DELETE", f"/api/clients/{created_client['id']}", specialist, expected=409)
-    ok("history blocks client delete; empty client can be removed")
+    ok("empty client can be removed")
     print(f"smoke passed against {BASE} at {datetime.now().isoformat(timespec='seconds')}")
 
 

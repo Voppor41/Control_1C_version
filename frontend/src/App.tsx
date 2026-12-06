@@ -10,7 +10,6 @@ import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/misc";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ReportsPage } from "./pages/ReportsPage";
-import { SlotsPage } from "./pages/SlotsPage";
 import { UpdatePage } from "./pages/UpdatePage";
 import { UpdatesPage } from "./pages/UpdatesPage";
 import { UsersPage } from "./pages/UsersPage";
@@ -35,13 +34,10 @@ export function App() {
         <Route path="configurations/:configurationId" element={<ConfigurationPage />} />
         <Route path="installations" element={<InstallationsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
-        <Route element={<RequireRole roles={["admin", "specialist", "manager"]} redirectTo="/notifications" />}>
-          <Route path="updates" element={<UpdatesPage />} />
-          <Route path="updates/:updateId" element={<UpdatePage />} />
-        </Route>
         <Route element={<RequireRole roles={["admin", "specialist", "manager"]} />}>
           <Route path="checks" element={<ChecksPage />} />
-          <Route path="slots" element={<SlotsPage />} />
+          <Route path="updates" element={<UpdatesPage />} />
+          <Route path="updates/:updateId" element={<UpdatePage />} />
         </Route>
         <Route element={<RequireRole roles={["admin", "manager"]} />}>
           <Route path="reports" element={<ReportsPage />} />

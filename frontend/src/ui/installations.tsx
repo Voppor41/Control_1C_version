@@ -96,7 +96,7 @@ export function InstallationCard({
         {canWrite ? (
           <>
             <Link className="btn btn-quiet btn-sm" to={`/updates?installation=${item.id}`}>
-              Записать
+              Записать на обновление
             </Link>
             <Button size="sm" tone="quiet" onClick={runCheck} disabled={busy}>
               Проверить

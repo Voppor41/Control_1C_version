@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useAccess } from "../auth/session";
 import { formatDateTime } from "../lib/format";
@@ -127,11 +127,6 @@ export function ClientPage() {
           </div>
         ) : null}
       </section>
-      {!isClient ? (
-        <p className="meta">
-          <Link to="/updates">Перейти к обновлениям</Link>
-        </p>
-      ) : null}
       {editing ? (
         <ClientForm
           client={row}

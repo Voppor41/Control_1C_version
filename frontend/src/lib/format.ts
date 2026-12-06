@@ -34,17 +34,6 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
-export function formatTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  return value.slice(0, 5);
-}
-
-export function formatSlot(date: string | null, start: string | null, end: string | null): string {
-  if (!date) return "Дата не выбрана";
-  const time = start ? `${formatTime(start)}${end ? `–${formatTime(end)}` : ""}` : "";
-  return time ? `${formatDate(date)}, ${time}` : formatDate(date);
-}
-
 export function todayISO(now = new Date()): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");

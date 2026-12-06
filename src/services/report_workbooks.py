@@ -70,16 +70,16 @@ def _plan_and_actual(workbook: Workbook, report: UpdatesReport, query: str | Non
     )
     columns = (
         ("Организация", 34), ("Конфигурация", 38),
-        ("Назначено на", 18), ("Завершено (МСК)", 23),
+        ("Первая дата записи", 22), ("Назначено на", 17), ("Завершено (МСК)", 23),
     )
     _add_sheet(
         workbook, "Запланировано", context, columns,
-        ((item.company_name, item.configuration_name, item.slot_date, item.completed_at)
+        ((item.company_name, item.configuration_name, item.initial_scheduled_date, item.scheduled_date, item.completed_at)
          for item in report.scheduled),
     )
     _add_sheet(
         workbook, "Выполнено", context, columns,
-        ((item.company_name, item.configuration_name, item.slot_date, item.completed_at)
+        ((item.company_name, item.configuration_name, item.initial_scheduled_date, item.scheduled_date, item.completed_at)
          for item in report.completed),
     )
 
@@ -97,11 +97,11 @@ def _updated_clients(workbook: Workbook, report: UpdatedClientsReport, query: st
         workbook, "Выполненные обновления", context,
         (
             ("Организация", 36), ("Конфигурация", 34), ("С версии", 15),
-            ("На версию", 15), ("Завершено (МСК)", 24), ("Специалист", 32),
+            ("На версию", 15), ("Назначено на", 17), ("Завершено (МСК)", 24), ("Специалист", 32),
         ),
         (
             (client.company_name, item.configuration_name, item.source_version, item.target_version,
-             item.completed_at, item.assigned_specialist_name)
+             item.scheduled_date, item.completed_at, item.assigned_specialist_name)
             for client in report.clients
             for item in client.updates
         ),

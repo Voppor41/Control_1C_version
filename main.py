@@ -25,10 +25,10 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
-    summary="1C configuration version control and update planning",
+    summary="1C configuration version control and date-based update scheduling",
     description=(
         "MVP API for clients and 1C configurations, version checks, "
-        "notifications, update scheduling, and department-head reports. "
+        "notifications, update dates, and department-head reports. "
         "GET /health checks the process and the database. Interactive docs: /docs."
     ),
     lifespan=lifespan,
